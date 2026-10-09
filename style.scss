@@ -164,6 +164,7 @@ img {
 }
 
 .site-avatar {
+  position: relative;
   float: left;
   width: 70px;
   height: 70px;
@@ -175,8 +176,22 @@ img {
     margin: 0 auto;
   }
 
-  img {
+  img, canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
     border-radius: 5px;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  canvas[hidden] {
+    display: none;
   }
 }
 

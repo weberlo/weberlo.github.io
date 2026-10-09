@@ -11,6 +11,7 @@
 
     <link rel="stylesheet" type="text/css" href="{{ site.baseurl }}/style.css" />
     <link rel="alternate" type="application/rss+xml" title="{{ site.name }} - {{ site.description }}" href="{{ site.baseurl }}/feed.xml" />
+    <script src="{{ site.baseurl }}/assets/avatar-morph.js" defer></script>
 
     <!-- Created with Jekyll Now - http://github.com/barryclark/jekyll-now -->
   </head>
@@ -19,7 +20,13 @@
     <div class="wrapper-masthead">
       <div class="container">
         <header class="masthead clearfix">
-          <a href="{{ site.baseurl }}/" class="site-avatar"><img src="{{ site.avatar }}" /></a>
+          <a href="{{ site.baseurl }}/" class="site-avatar"
+             data-avatar-morph="{{ site.baseurl }}/images/avatar-morph.webp"
+             data-morph-frames="193" data-morph-columns="14" data-morph-size="140"
+             data-morph-delay="5000" data-morph-duration="8000">
+            <img src="{{ site.avatar }}" alt="{{ site.name }}'s home page" width="70" height="70" />
+            <canvas width="140" height="140" aria-hidden="true" hidden></canvas>
+          </a>
 
           <div class="site-info">
             <h1 class="site-name"><a href="{{ site.baseurl }}/">{{ site.name }}</a></h1>
