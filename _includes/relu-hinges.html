@@ -1,0 +1,414 @@
+<figure class="post-figure" id="astra-hinge-contributions" aria-labelledby="astra-hinge-title">
+  <style>
+    #astra-hinge-contributions {
+      --background: #f8fafc;
+      --foreground: #333;
+      --muted-foreground: #526176;
+      --border: #dce3eb;
+      --viz-series-1: #326fae;
+      --viz-series-2: #7954a7;
+      --viz-series-3: #9d530f;
+      display: grid;
+      gap: .7em;
+      padding: clamp(.7rem, 3vw, 1.25rem);
+      border: 1px solid var(--border);
+      border-radius: .75rem;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-size: .875rem;
+    }
+    #astra-hinge-contributions .ah-title { font-size: 1.125rem; }
+    #astra-hinge-contributions .text-small { font-size: .93em; }
+    #astra-hinge-contributions .text-muted { color: var(--muted-foreground); }
+    #astra-hinge-contributions .tabular-nums { font-variant-numeric: tabular-nums; }
+    #astra-hinge-contributions .form-range { width: 100%; margin: 0; accent-color: #4183c4; }
+    #astra-hinge-contributions :is(input, button):focus-visible { outline: 2px solid #4183c4; }
+    @media (pointer: coarse) {
+      #astra-hinge-contributions .form-range { min-height: 44px; }
+    }
+    #astra-hinge-contributions p { margin: 0; }
+    #astra-hinge-contributions header { display: grid; gap: .25em; }
+    #astra-hinge-contributions [hidden] { display: none !important; }
+    #astra-hinge-contributions .ah-controls {
+      display: grid; gap: .45em 1.25em; grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #astra-hinge-contributions .ah-input { display: grid; gap: .18em; min-width: 0; }
+    #astra-hinge-contributions .ah-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .1em .5em; }
+    #astra-hinge-contributions .ah-chart { position: relative; }
+    #astra-hinge-contributions .ah-axis {
+      position: absolute; bottom: 2px; left: 42px; right: 16px; text-align: center;
+      font-size: 12px; color: var(--muted-foreground);
+    }
+    #astra-hinge-contributions .ah-hit-area {
+      position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
+      background: transparent; border: 0; border-radius: 0; touch-action: pan-y;
+    }
+    #astra-hinge-contributions .ah-plot { width: 100%; display: block; background: var(--background); border-radius: .4rem; }
+    #astra-hinge-contributions .ah-plot text {
+      fill: var(--muted-foreground); font-size: 12px; font-family: inherit;
+    }
+    #astra-hinge-contributions .ah-legend,
+    #astra-hinge-contributions .ah-readout { display: flex; flex-wrap: wrap; gap: .25em 1em; }
+    #astra-hinge-contributions .ah-legend span { display: inline-flex; align-items: center; gap: .35em; }
+    #astra-hinge-contributions .ah-key { width: 1.25em; border-top: 2px solid var(--viz-series-1); }
+    #astra-hinge-contributions .ah-exact { border-top: 1px dashed var(--foreground); }
+    #astra-hinge-contributions .ah-previous { border-top-style: dotted; border-top-color: var(--viz-series-1); }
+    #astra-hinge-contributions .ah-total { border-top-style: dashed; border-top-color: var(--viz-series-2); }
+    #astra-hinge-contributions .ah-base { border-top: 1px dotted var(--muted-foreground); }
+    #astra-hinge-contributions .ah-hinges { border-top: 1px solid var(--muted-foreground); }
+    #astra-hinge-contributions .ah-off { border-top: 1px dashed var(--muted-foreground); }
+    #astra-hinge-contributions .ah-selected { border-top-color: var(--viz-series-3); }
+    #astra-hinge-contributions .ah-readout { min-height: 2.7em; align-content: start; }
+    #astra-hinge-contributions .ah-readout span { white-space: nowrap; }
+    #astra-hinge-contributions .ah-readout [data-hint] { white-space: normal; }
+    @media (max-width: 440px) {
+      #astra-hinge-contributions .ah-controls { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <header>
+    <strong class="ah-title" id="astra-hinge-title">Building a Spline from ReLU Hinges</strong>
+    <p class="text-muted text-small">Illustrative Target: \(f(x) = \sin(1.4x) + 0.35\sin(3x)\)</p>
+  </header>
+  <div class="ah-controls">
+    <div class="ah-input">
+      <div class="ah-row">
+        <label for="astra-hinge-build" class="form-label">Enable Left to Right</label>
+        <output for="astra-hinge-build" data-build class="tabular-nums">0 / 12</output>
+      </div>
+      <input id="astra-hinge-build" type="range" class="form-range" min="0" max="12" step="1" value="0">
+    </div>
+    <div class="ah-input">
+      <div class="ah-row">
+        <label for="astra-hinge-count" class="form-label">Hinge Count</label>
+        <output for="astra-hinge-count" data-count class="tabular-nums">12</output>
+      </div>
+      <input id="astra-hinge-count" type="range" class="form-range" min="2" max="60" step="2" value="12">
+    </div>
+  </div>
+  <p class="text-small tabular-nums" data-slope aria-live="polite"></p>
+  <div class="ah-chart">
+    <svg class="ah-plot" role="img" aria-labelledby="astra-hinge-plot-title"></svg>
+    <span class="ah-axis">Position \(x\)</span>
+    <button type="button" class="ah-hit-area cursor-interaction"
+      aria-label="Inspect the plot. Use arrow keys to move across it or press Enter to toggle the nearest hinge."></button>
+  </div>
+  <div class="ah-legend text-small" aria-label="Chart Legend">
+    <span><i class="ah-key" aria-hidden="true"></i> Current Spline</span>
+    <span data-previous><i class="ah-key ah-previous" aria-hidden="true"></i> Before Latest Hinge</span>
+    <span><i class="ah-key ah-exact" aria-hidden="true"></i> Target Function</span>
+    <span><i class="ah-key ah-total" aria-hidden="true"></i> Enabled Hinges Summed</span>
+    <span><i class="ah-key ah-base" aria-hidden="true"></i> Starting Line</span>
+    <span><i class="ah-key ah-hinges" aria-hidden="true"></i> Individual Hinges</span>
+    <span data-off hidden><i class="ah-key ah-off" aria-hidden="true"></i> Disabled Hinge</span>
+    <span data-selected-key hidden><i class="ah-key ah-selected" aria-hidden="true"></i> Highlighted Hinge</span>
+  </div>
+  <div class="ah-readout text-small tabular-nums">
+    <span data-hint class="text-muted">Hover or Tap to Inspect · Click a Hinge or Knot to Toggle It</span>
+    <span data-position hidden>\(x = {}\)<span data-coordinate></span></span>
+    <span data-linear hidden></span>
+    <span data-sum hidden>\(+\) Hinges <span data-sum-value></span></span>
+    <span data-spline hidden>\(\approx\) Spline <span data-spline-value></span></span>
+    <span data-exact hidden></span>
+    <span data-error hidden>Spline \(-\) Target <span data-difference></span></span>
+    <span data-selected hidden></span>
+  </div>
+  <noscript>Enable JavaScript to explore the contributions.</noscript>
+  <script type="module">
+    import { formula, onMathReady } from "{{ '/assets/weight-space-programming/figure-math.js' | relative_url }}";
+    (() => {
+      "use strict";
+      const root = document.getElementById("astra-hinge-contributions");
+      const get = selector => root.querySelector(selector);
+      const svg = get(".ah-plot");
+      const hitArea = get(".ah-hit-area");
+      const count = get("#astra-hinge-count");
+      const build = get("#astra-hinge-build");
+      const radius = 4;
+      const target = x => Math.sin(1.4 * x) + 0.35 * Math.sin(3 * x);
+      const yTickStep = 1;
+      const yLimit = 2.15;
+      const samples = Array.from({length: 241}, (_, i) => -radius + i * radius / 120);
+      const format = value => (Math.abs(value) < .0005 ? "0.000" : value.toFixed(3)).replace(/^-/, "−");
+      const color = {
+        grid: "var(--border)", background: "var(--background)", exact: "var(--foreground)",
+        spline: "var(--viz-series-1)", sum: "var(--viz-series-2)", selected: "var(--viz-series-3)",
+        neutral: "var(--muted-foreground)",
+      };
+      let hinges, knots, linear, baseSlope, sum, spline;
+      let cursor, emphasis, mapX, mapY, top, bottom, chartWidth;
+      let hoverX, pinnedX, hoveredHinge, previous, newest;
+      const overrides = new Map();
+
+      function contribution(hinge, x) {
+        return hinge.weight * Math.max(0, x - hinge.knot);
+      }
+
+      function setGrid(hingeCount) {
+        const enabledFraction = Number(build.value) / Number(build.max);
+        const spacing = 2 * radius / (hingeCount + 1);
+        knots = Array.from({length: hingeCount + 2}, (_, index) => -radius + index * spacing);
+        const values = knots.map(target);
+        const slopes = values.slice(1).map((value, index) => (value - values[index]) / spacing);
+        hinges = knots.slice(1, -1).map((knot, index) => ({
+          index, knot, weight: slopes[index + 1] - slopes[index],
+        }));
+        baseSlope = slopes[0];
+        linear = x => values[0] + baseSlope * (x + radius);
+        build.max = hingeCount;
+        build.value = Math.round(enabledFraction * hingeCount);
+        hoveredHinge = undefined;
+        overrides.clear();
+      }
+
+      function enabled(index) {
+        return overrides.get(index) ?? (index < Number(build.value));
+      }
+
+      function setCurves() {
+        const upto = Number(build.value);
+        const active = hinges.filter(hinge => enabled(hinge.index));
+        sum = x => active.reduce((value, hinge) => value + contribution(hinge, x), 0);
+        spline = x => linear(x) + sum(x);
+        newest = overrides.size === 0 && upto > 0 ? hinges[upto - 1] : undefined;
+        previous = newest ? x => spline(x) - contribution(newest, x) : undefined;
+        get("[data-count]").value = count.value;
+        get("[data-build]").value = upto + " / " + hinges.length;
+        get("[data-previous]").hidden = !previous;
+        get("[data-off]").hidden = active.length === hinges.length;
+        if (newest) {
+          const before = baseSlope + active.slice(0, -1).reduce((value, hinge) => value + hinge.weight, 0);
+          const slope = get("[data-slope]");
+          const change = document.createElement("span");
+          slope.replaceChildren("Latest Knot " + format(newest.knot) + " · Slope ", change);
+          const start = format(before), end = format(before + newest.weight);
+          formula(change, start + " \\to " + end, start + " → " + end);
+        } else {
+          get("[data-slope]").textContent = active.length + " of " + hinges.length + " Hinges On";
+        }
+      }
+
+      function mark(parent, tag, attributes, label) {
+        const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+        if (label) node.textContent = label;
+        parent.append(node);
+        return node;
+      }
+
+      function line(parent, x1, y1, x2, y2, stroke, extra = {}) {
+        mark(parent, "line", {x1, y1, x2, y2, stroke, ...extra});
+      }
+
+      function curve(parent, xs, f, stroke, thickness, extra = {}) {
+        mark(parent, "polyline", {
+          points: xs.map(x => [mapX(x), mapY(f(x))].join(",")).join(" "),
+          "stroke-width": thickness, "stroke-linejoin": "round", stroke, fill: "none", ...extra,
+        });
+      }
+
+      function draw() {
+        const width = svg.clientWidth;
+        if (width < 100) return;
+        chartWidth = width;
+        const height = width < 420 ? 270 : 332;
+        const left = 42, right = width - 16;
+        top = 13;
+        bottom = height - 41;
+        mapX = x => left + (right - left) * (x + radius) / (2 * radius);
+        mapY = y => bottom - (bottom - top) * (y + yLimit) / (2 * yLimit);
+        svg.setAttribute("viewBox", [0, 0, width, height].join(" "));
+        svg.setAttribute("height", height);
+        svg.replaceChildren();
+        mark(svg, "title", {id: "astra-hinge-plot-title"},
+          "The target function and a spline built by adding ReLU hinges from left to right.");
+        const defs = mark(svg, "defs", {});
+        const clip = mark(defs, "clipPath", {id: "astra-hinge-plot-clip"});
+        mark(clip, "rect", {x: left, y: top, width: right - left, height: bottom - top});
+        for (const multiple of [-2, -1, 0, 1, 2]) {
+          const tick = multiple * yTickStep;
+          const yy = mapY(tick);
+          line(svg, left, yy, right, yy, color.grid);
+          mark(svg, "text", {x: left - 8, y: yy + 4, "text-anchor": "end"}, String(tick));
+        }
+        for (const tick of [-4, -2, 0, 2, 4]) {
+          const xx = mapX(tick);
+          line(svg, xx, top, xx, bottom, color.grid);
+          mark(svg, "text", {x: xx, y: bottom + 17, "text-anchor": "middle"}, String(tick));
+        }
+        const plot = mark(svg, "g", {"clip-path": "url(#astra-hinge-plot-clip)"});
+        for (const hinge of hinges) {
+          const off = !enabled(hinge.index);
+          curve(plot, [-radius, hinge.knot, radius], x => contribution(hinge, x), color.neutral, .9, {
+            "stroke-opacity": off ? .15 : .4, "stroke-dasharray": off ? "3 3" : "none",
+            "data-hinge": hinge.index,
+          });
+          mark(plot, "circle", {cx: mapX(hinge.knot), cy: mapY(0), r: 2.1,
+            fill: off ? color.background : color.neutral, stroke: color.neutral, "stroke-width": .65});
+        }
+        curve(plot, [-radius, radius], linear, color.neutral, 1, {"stroke-dasharray": "1.5 4"});
+        curve(plot, knots, sum, color.sum, 1.5, {"stroke-dasharray": "8 3 2 3"});
+        curve(plot, samples, target, color.exact, 1.45, {"stroke-dasharray": "4 5"});
+        if (newest) {
+          const x = mapX(newest.knot);
+          line(plot, x, top, x, bottom, color.selected, {"stroke-opacity": .6, "stroke-dasharray": "3 4"});
+        }
+        if (previous) curve(plot, knots, previous, color.spline, 1.4, {"stroke-dasharray": "2 4"});
+        curve(plot, knots, spline, color.spline, 2.5, {"data-spline-curve": ""});
+        emphasis = mark(plot, "g", {"aria-hidden": "true"});
+        cursor = mark(plot, "g", {"aria-hidden": "true"});
+        inspect();
+      }
+
+      function inspect() {
+        const x = hoverX ?? pinnedX;
+        const selected = hinges[hoveredHinge];
+        const hasX = x !== undefined;
+        get("[data-selected-key]").hidden = !selected;
+        get("[data-hint]").hidden = hasX;
+        get("[data-selected]").hidden = !hasX || !selected;
+        for (const key of ["position", "linear", "sum", "spline", "exact", "error"]) {
+          get("[data-" + key + "]").hidden = !hasX;
+        }
+        if (hasX) {
+          get("[data-coordinate]").textContent = x.toFixed(2).replace(/^-/, "−");
+          get("[data-linear]").textContent = "Line " + format(linear(x));
+          get("[data-sum-value]").textContent = format(sum(x));
+          get("[data-spline-value]").textContent = format(spline(x));
+          get("[data-exact]").textContent = "Target Function " + format(target(x));
+          get("[data-difference]").textContent = format(spline(x) - target(x));
+          if (selected) {
+            const on = enabled(selected.index);
+            get("[data-selected]").textContent = "Knot " + format(selected.knot) +
+              (on ? " · On · " : " · Off · ") + format(contribution(selected, x));
+          }
+        }
+        if (!cursor) return;
+        cursor.replaceChildren();
+        emphasis.replaceChildren();
+        if (selected) {
+          curve(emphasis, [-radius, selected.knot, radius], x => contribution(selected, x), color.selected, 2.3,
+                {"stroke-dasharray": enabled(selected.index) ? "none" : "4 3"});
+          mark(emphasis, "circle", {cx: mapX(selected.knot), cy: mapY(0), r: 3.4,
+            fill: color.background, stroke: color.selected, "stroke-width": 1.3});
+        }
+        if (!hasX) return;
+        const cx = mapX(x);
+        line(cursor, cx, top, cx, bottom, color.neutral, {"stroke-dasharray": "2 4"});
+        const dot = (y, fill) => mark(cursor, "circle", {cx, cy: mapY(y), r: 4,
+          fill, stroke: color.background, "stroke-width": 1.4});
+        dot(sum(x), color.sum);
+        dot(spline(x), color.spline);
+        if (selected && enabled(selected.index)) dot(contribution(selected, x), color.selected);
+      }
+
+      function nearestKnot(x) {
+        return hinges.reduce((a, b) => Math.abs(a.knot - x) <= Math.abs(b.knot - x) ? a : b);
+      }
+
+      function nearestHinge(px, py, x, tolerance) {
+        // Pick knots first. The zero segments all overlap and share one line.
+        const knotY = mapY(0);
+        const closestKnot = nearestKnot(x);
+        if (Math.hypot(mapX(closestKnot.knot) - px, knotY - py) <= tolerance) return closestKnot.index;
+        let closest, distance = tolerance;
+        for (const hinge of hinges) {
+          const pivot = mapX(hinge.knot);
+          const dx = mapX(radius) - pivot;
+          const dy = mapY(contribution(hinge, radius)) - knotY;
+          const along = Math.max(0, Math.min(1, ((px - pivot)*dx + (py - knotY)*dy) / (dx*dx + dy*dy)));
+          const next = Math.hypot(px - pivot - along*dx, py - knotY - along*dy);
+          if (next < distance) {
+            closest = hinge.index;
+            distance = next;
+          }
+        }
+        return closest;
+      }
+
+      function pointAt(event) {
+        if (!mapX) return;
+        const box = hitArea.getBoundingClientRect();
+        const px = event.clientX - box.left, py = event.clientY - box.top;
+        const left = mapX(-radius), right = mapX(radius);
+        if (px < left - 1 || px > right + 1 || py < top - 1 || py > bottom + 1) return;
+        const fraction = Math.max(0, Math.min(1, (px - left) / (right - left)));
+        const x = radius * (2 * fraction - 1);
+        return {x, index: nearestHinge(px, py, x, event.pointerType === "touch" ? 10 : 6)};
+      }
+
+      function render() {
+        setCurves();
+        draw();
+      }
+
+      function toggle(index) {
+        if (!hinges[index]) return;
+        const next = !enabled(index);
+        if (next === (index < Number(build.value))) overrides.delete(index);
+        else overrides.set(index, next);
+        render();
+      }
+
+      hitArea.addEventListener("pointermove", event => {
+        if (event.pointerType === "touch") return;
+        const point = pointAt(event);
+        hoverX = point?.x;
+        hoveredHinge = point?.index;
+        inspect();
+      });
+      hitArea.addEventListener("pointerleave", () => {
+        hoverX = hoveredHinge = undefined;
+        inspect();
+      });
+      hitArea.addEventListener("click", event => {
+        if (event.detail === 0) {
+          const knot = nearestKnot(pinnedX ?? hoverX ?? 0);
+          pinnedX = knot.knot;
+          toggle(knot.index);
+          return;
+        }
+        const point = pointAt(event);
+        if (!point) return;
+        const tap = event.pointerType === "touch" || event.pointerType === "pen";
+        if (tap) {
+          hoverX = hoveredHinge = undefined;
+          pinnedX = point.x;
+        }
+        if (point.index !== undefined) toggle(point.index);
+        else {
+          inspect();
+        }
+      });
+      hitArea.addEventListener("keydown", event => {
+        if (event.key === "Escape") pinnedX = undefined;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          const step = event.shiftKey ? .02 : .2;
+          const next = (pinnedX ?? hoverX ?? 0) + (event.key === "ArrowLeft" ? -step : step);
+          pinnedX = Math.max(-radius, Math.min(radius, next));
+        } else return;
+        event.preventDefault();
+        hoverX = hoveredHinge = undefined;
+        inspect();
+      });
+      count.addEventListener("input", () => {
+        setGrid(Number(count.value));
+        render();
+      });
+      build.addEventListener("input", () => {
+        overrides.clear();
+        hoveredHinge = undefined;
+        render();
+      });
+      new ResizeObserver(() => {
+        if (svg.clientWidth !== chartWidth) requestAnimationFrame(() => {
+          if (svg.clientWidth !== chartWidth) draw();
+        });
+      }).observe(svg);
+      setGrid(Number(count.value));
+      render();
+      onMathReady(render);
+    })();
+  </script>
+  <figcaption>A knot is an input value where two pieces of a spline meet (e.g., each ReLU has one knot where it switches from flat to rising). Each hinge changes the slope to the right of its knot. The earlier segments stay in place, and the next hinge corrects the slope again.</figcaption>
+</figure>

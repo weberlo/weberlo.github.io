@@ -1,0 +1,17 @@
+{% comment %}
+  Use {% raw %}{% include radon-construction.html %}{% endraw %} for the walkthrough.
+  For one panel, pass step="sample", "taper", "project", "filter", "spline",
+  "relu", "sum" or "select". Multiple panels may appear on a single page.
+{% endcomment %}
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/surrogate-compilation/radon-construction.css' | relative_url }}">
+<figure class="post-figure radon-figure" data-radon="{{ include.step | default: 'all' | escape }}" aria-label="How GPT-6.3 Astra constructed a network using the Radon transform" markdown="0">
+  <div class="radon-head">
+    <strong>From simulations to a ReLU network</strong>
+    <span>GPT-6.3 Astra &nbsp;·&nbsp; μ = 0.387</span>
+  </div>
+  <div class="radon-body">
+    <p>For 13 directions, Astra simulated the oscillator, integrated its endpoints along parallel lines and filtered the resulting curves. It converted the curves into 218 ReLU hinges and used two more neurons for the linear terms.</p>
+    <noscript>Enable JavaScript to explore the construction.</noscript>
+  </div>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/surrogate-compilation/radon-construction.js' | relative_url }}"></script>

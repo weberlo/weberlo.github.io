@@ -1,0 +1,44 @@
+<div class="rk-diagram" role="img" aria-label="The input transform maps position and velocity into Liénard coordinates. N Runge–Kutta steps advance that state and an inverse transform recovers position and velocity." markdown="0">
+  <svg viewBox="0 0 1392 312" aria-hidden="true">
+    <defs>
+      <marker id="rk-tip" viewBox="0 0 24 24" refX="23" refY="12" markerWidth="24" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto">
+        <path fill="#0075b9" d="M0 0 24 12 0 24Z"/>
+      </marker>
+    </defs>
+    <g fill="none" stroke="#606060" stroke-width="4.5">
+      <rect x="532" y="59" width="301" height="237" rx="36" stroke-dasharray="9 9"/>
+      <rect x="783" y="16" width="100" height="73" rx="12" fill="white"/>
+    </g>
+    <g stroke="#0075b9">
+      <g stroke-width="6" marker-end="url(#rk-tip)">
+        <path d="M100 151 H149"/>
+        <path d="M100 214 H149"/>
+        <path d="M373 155 H415"/>
+        <path d="M373 218 H415"/>
+        <path d="M510 155 H565"/>
+        <path d="M510 218 H565"/>
+        <path d="M809 153 H852"/>
+        <path d="M809 216 H852"/>
+        <path d="M951 153 H1005"/>
+        <path d="M951 216 H1005"/>
+        <path d="M1227 146 H1282"/>
+        <path d="M1227 209 H1282"/>
+      </g>
+      <g fill="#00a3f4" stroke-width="4.5">
+        <rect x="160" y="92" width="202" height="171" rx="33"/>
+        <rect x="575" y="92" width="224" height="171" rx="33"/>
+        <rect x="1016" y="92" width="202" height="171" rx="33"/>
+      </g>
+    </g>
+    <g fill="white" text-anchor="middle" font-size="36">
+      <text x="261" y="161">Coordinate<tspan x="261" dy="49">Transform</tspan></text>
+      <text x="687" y="161">Runge-Kutta<tspan x="687" dy="49">Step</tspan></text>
+      <text x="1117" y="137">Inverse<tspan x="1117" dy="49">Coordinate</tspan><tspan x="1117" dy="49">Transform</tspan></text>
+    </g>
+  </svg>
+  <span class="rk-repeat">\(N\times\)</span>
+  <span class="rk-state" style="left: 3.7%">\(x^{(0)}\)<br>\(v^{(0)}\)</span>
+  <span class="rk-state" style="left: 33.2%">\(x^{(0)}\)<br>\(y^{(0)}\)</span>
+  <span class="rk-state" style="left: 64.7%">\(x^{(N)}\)<br>\(y^{(N)}\)</span>
+  <span class="rk-state" style="left: 96%">\(x^{(N)}\)<br>\(v^{(N)}\)</span>
+</div>

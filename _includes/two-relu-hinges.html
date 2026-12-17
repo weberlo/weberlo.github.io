@@ -1,0 +1,86 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/two-relu-hinges.css' | relative_url }}">
+<section class="post-figure" id="two-relu-hinges" aria-labelledby="two-relu-title">
+  <strong class="two-relu-title" id="two-relu-title">Adding Two ReLU Hinges</strong>
+  <p class="text-small hinge-help">Drag either knot or focus it and use the arrow keys.</p>
+  <div class="hinge-settings">
+    <div role="group" aria-label="Hinge 1 settings">
+      <div class="hinge-field-name">
+        <span class="hinge-name">Hinge 1</span>
+        <span class="text-small tabular-nums">Knot <span data-value="knot1">−1.5</span></span>
+      </div>
+      <label class="form-label">
+        <span class="hinge-field-name">Slope <span data-value="slope1" class="tabular-nums">+0.8</span></span>
+        <input class="form-range" data-setting="slope1" type="range" min="-1.5" max="1.5" step="0.1" value="0.8" aria-label="Hinge 1 slope after its knot">
+      </label>
+    </div>
+    <div role="group" aria-label="Hinge 2 settings">
+      <div class="hinge-field-name">
+        <span class="hinge-name">Hinge 2</span>
+        <span class="text-small tabular-nums">Knot <span data-value="knot2">1.0</span></span>
+      </div>
+      <label class="form-label">
+        <span class="hinge-field-name">Slope <span data-value="slope2" class="tabular-nums">−0.8</span></span>
+        <input class="form-range" data-setting="slope2" type="range" min="-1.5" max="1.5" step="0.1" value="-0.8" aria-label="Hinge 2 slope after its knot">
+      </label>
+    </div>
+  </div>
+  <figure class="hinge-figure">
+    <div class="hinge-plot">
+      <noscript><p>Enable JavaScript to move the knots and see the sum update.</p></noscript>
+      <canvas role="img" aria-label="Graph of both ReLU hinges and their sum" aria-describedby="two-relu-slope">
+        Each hinge is zero up to its knot and follows its chosen slope after the knot.
+      </canvas>
+      <span class="hinge-input-axis">Input \(x\)</span>
+      <button type="button" class="hinge-knot" data-handle="knot1" aria-label="Hinge 1 knot" aria-describedby="two-relu-knot-keys"></button>
+      <button type="button" class="hinge-knot" data-handle="knot2" aria-label="Hinge 2 knot" aria-describedby="two-relu-knot-keys"></button>
+    </div>
+    <figcaption class="hinge-legend">
+      <span><i data-ink="sum" aria-hidden="true"></i> Sum</span>
+      <span><i data-ink="first" aria-hidden="true"></i> Hinge 1</span>
+      <span><i data-ink="second" aria-hidden="true"></i> Hinge 2</span>
+    </figcaption>
+  </figure>
+  <p id="two-relu-slope" class="text-small tabular-nums">Sum slope from left to right <span data-slope></span></p>
+  <figure class="hinge-network" aria-labelledby="two-relu-network-caption">
+    <figcaption id="two-relu-network-caption">Two ReLU Layers</figcaption>
+    <svg data-network role="img" aria-labelledby="two-relu-network-title" aria-describedby="two-relu-network-description">
+      <title id="two-relu-network-title">Hinge 1 and Hinge 2 feed the Sum neuron</title>
+      <desc id="two-relu-network-description">The connections scale the first two ReLU outputs by their slopes. The sum shown in the plot is the input to the next ReLU.</desc>
+      <defs>
+        <marker id="two-relu-arrow-one" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+          <path class="hinge-one" d="M 0 0 L 8 4 L 0 8 Z"/>
+        </marker>
+        <marker id="two-relu-arrow-two" viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+          <path class="hinge-two" d="M 0 0 L 8 4 L 0 8 Z"/>
+        </marker>
+      </defs>
+      <line class="hinge-one" data-connection="slope1" marker-end="url(#two-relu-arrow-one)"/>
+      <line class="hinge-two" data-connection="slope2" marker-end="url(#two-relu-arrow-two)"/>
+      <g class="hinge-network-weight text-small" data-weight="slope1"></g>
+      <g class="hinge-network-weight text-small" data-weight="slope2"></g>
+      <g data-neuron="hinge1">
+        <circle class="hinge-one" r="22"/>
+        <text class="hinge-activation text-small">ReLU</text>
+        <text class="hinge-neuron-name" x="-31" text-anchor="end">Hinge 1</text>
+      </g>
+      <g data-neuron="hinge2">
+        <circle class="hinge-two" r="22"/>
+        <text class="hinge-activation text-small">ReLU</text>
+        <text class="hinge-neuron-name" x="-31" text-anchor="end">Hinge 2</text>
+      </g>
+      <g data-neuron="sum">
+        <circle class="hinge-combined" r="22"/>
+        <text class="hinge-activation text-small">ReLU</text>
+        <text class="hinge-neuron-name" x="31">Sum</text>
+      </g>
+    </svg>
+    <p class="text-small hinge-help">The plotted sum is the input to the final ReLU.</p>
+  </figure>
+  <span id="two-relu-knot-keys" class="sr-only">Drag or press Left and Right to move the knot. Home and End move it to the extremes.</span>
+  <span class="sr-only" role="status" data-announcement></span>
+  <span class="hinge-palette" data-ink="labels" aria-hidden="true"></span>
+  <span class="hinge-palette" data-ink="axis" aria-hidden="true"></span>
+  <span class="hinge-palette" data-ink="grid" aria-hidden="true"></span>
+  <span class="hinge-palette" data-ink="surface" aria-hidden="true"></span>
+</section>
+<script type="module" src="{{ '/assets/weight-space-programming/two-relu-hinges.js' | relative_url }}"></script>

@@ -1,0 +1,154 @@
+#two-relu-hinges {
+  --background: #fff;
+  --plot-background: #f5f7fa;
+  --foreground: #333;
+  --muted-foreground: #526176;
+  --border: #dce3eb;
+  --plot-accent: #4183c4;
+  --font-size-base: .875rem;
+  container-type: inline-size;
+  padding: clamp(.7rem, 3vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  background: var(--background);
+  font-size: var(--font-size-base);
+  line-height: 1.4;
+  display: grid;
+  gap: calc(var(--font-size-base, 14px) * .62);
+  color: var(--foreground, currentColor);
+  --hinge-one: color-mix(in oklab, #326fae 80%, var(--foreground));
+  --hinge-two: color-mix(in oklab, #be4b80 80%, var(--foreground));
+  --hinge-sum: color-mix(in srgb-linear, var(--hinge-one) 50%, var(--hinge-two));
+}
+#two-relu-hinges p,
+#two-relu-hinges figure {
+  margin: 0;
+}
+#two-relu-hinges .two-relu-title { font-size: 1.125rem; }
+#two-relu-hinges .text-small { font-size: .93em; }
+#two-relu-hinges .hinge-help { color: var(--muted-foreground); }
+#two-relu-hinges .tabular-nums { font-variant-numeric: tabular-nums; }
+#two-relu-hinges .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+#two-relu-hinges .form-label { display: block; }
+#two-relu-hinges .form-range {
+  display: block;
+  width: 100%;
+  margin: .2em 0 0;
+  accent-color: var(--plot-accent);
+}
+#two-relu-hinges :is(input, button):focus-visible {
+  outline: 2px solid var(--plot-accent);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  #two-relu-hinges .form-range { min-height: 44px; }
+}
+#two-relu-hinges .hinge-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--font-size-base, 14px) * 1.3);
+}
+#two-relu-hinges .hinge-field-name {
+  display: flex;
+  gap: .4em;
+  justify-content: space-between;
+  align-items: center;
+}
+#two-relu-hinges .hinge-field-name > span { white-space: nowrap; }
+#two-relu-hinges .hinge-name { font-weight: 500; }
+#two-relu-hinges .hinge-network { margin-block-start: .65em; }
+#two-relu-hinges .hinge-network figcaption { font-weight: 500; }
+#two-relu-hinges [data-network] {
+  display: block;
+  width: 100%;
+  height: 132px;
+  color: var(--foreground);
+}
+#two-relu-hinges [data-network] .hinge-one { --neuron-ink: var(--hinge-one); }
+#two-relu-hinges [data-network] .hinge-two { --neuron-ink: var(--hinge-two); }
+#two-relu-hinges [data-network] .hinge-combined { --neuron-ink: var(--hinge-sum); }
+#two-relu-hinges [data-network] line {
+  fill: none;
+  stroke: var(--neuron-ink);
+  stroke-width: 1.75px;
+}
+#two-relu-hinges [data-network] marker path { fill: var(--neuron-ink); }
+#two-relu-hinges [data-network] circle {
+  fill: color-mix(in oklab, var(--neuron-ink) 12%, var(--background));
+  stroke: color-mix(in oklab, var(--foreground) 25%, var(--background));
+  stroke-width: 1px;
+}
+#two-relu-hinges [data-network] text { fill: currentColor; dominant-baseline: central; }
+#two-relu-hinges .hinge-activation,
+#two-relu-hinges .hinge-network-weight { text-anchor: middle; }
+#two-relu-hinges .hinge-neuron-name { font-weight: 500; }
+#two-relu-hinges .hinge-plot { position: relative; }
+#two-relu-hinges .hinge-input-axis {
+  position: absolute;
+  bottom: 1px;
+  font-size: .86em;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#two-relu-hinges .hinge-knot {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+#two-relu-hinges .hinge-knot:active { cursor: grabbing; }
+#two-relu-hinges canvas {
+  display: block;
+  width: 100%;
+  height: clamp(224px, 49cqw, 322px);
+  background: var(--plot-background);
+  border-radius: .4rem;
+}
+#two-relu-hinges .hinge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55em 1.35em;
+  padding-inline-start: .15em;
+}
+#two-relu-hinges .hinge-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  white-space: nowrap;
+}
+#two-relu-hinges .hinge-legend i {
+  display: inline-block;
+  inline-size: 1.7em;
+  border-block-start: 2px solid currentColor;
+}
+#two-relu-hinges .hinge-legend [data-ink="sum"] {
+  color: var(--hinge-sum);
+  border-block-start-width: 3px;
+}
+#two-relu-hinges .hinge-legend [data-ink="first"] { color: var(--hinge-one); }
+#two-relu-hinges .hinge-legend [data-ink="second"] { color: var(--hinge-two); }
+#two-relu-hinges [data-ink="labels"] { color: var(--foreground, currentColor); }
+#two-relu-hinges [data-ink="axis"] { color: var(--muted-foreground, currentColor); }
+#two-relu-hinges [data-ink="grid"] { color: var(--border, currentColor); }
+#two-relu-hinges [data-ink="surface"] { color: var(--plot-background); }
+#two-relu-hinges .hinge-palette { display: none; }
+#two-relu-hinges [data-slope] { margin-inline-start: .55em; white-space: nowrap; }
+@container (max-width: 455px) {
+  #two-relu-hinges .hinge-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--font-size-base, 14px) * .55);
+  }
+}

@@ -1,0 +1,490 @@
+#projection-and-spline {
+  --ink: #333;
+  --paper: #fff;
+  --plot-background: #f5f7fa;
+  --sub: #526176;
+  --rule: #dce3eb;
+  --grid: var(--rule);
+  --axis: #95a4b6;
+  --s: #225e9d;
+  --g: #763b91;
+  --pt: #096c65;
+  --neuron-1: #a73e65;
+  --neuron-2: #225e9d;
+  --neuron-3: #a04d0d;
+  --active: var(--neuron-1);
+  --plot-accent: #4183c4;
+  container-type: inline-size;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+#projection-title {
+  font-size: 1.125rem;
+}
+#projection-and-spline p {
+  color: var(--sub);
+  margin: 0.45em 0 0.8em;
+  font-size: 0.93em;
+}
+#projection-and-spline .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+#projection-and-spline :is(input, button):focus-visible {
+  outline: 2px solid var(--plot-accent);
+  outline-offset: 2px;
+}
+#projection-and-spline input {
+  accent-color: var(--plot-accent);
+  margin: 0;
+  min-width: 0;
+}
+#projection-and-spline #projection-range {
+  width: 100%;
+  cursor: pointer;
+}
+#projection-and-spline #projection-value {
+  width: 100%;
+  border: 1px solid #c6d3e0;
+  padding: 0.2rem 0.35rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  border-radius: 0.35rem;
+}
+#projection-and-spline .part,
+#projection-and-spline .hit {
+  cursor: pointer;
+}
+#projection-and-spline .network,
+#projection-and-spline .panes {
+  user-select: none;
+}
+#projection-and-spline [data-s] {
+  color: var(--s);
+}
+#projection-and-spline [hidden] {
+  display: none !important;
+}
+#projection-and-spline .curve-views,
+#projection-and-spline .curve-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#projection-and-spline .curve-views {
+  grid-template-columns: 1fr 1.15fr 0.85fr;
+  margin-bottom: 0.3rem;
+}
+#projection-and-spline .curve-views button,
+#projection-and-spline .curve-values button {
+  color: var(--sub);
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  line-height: 1.2;
+}
+#projection-and-spline .curve-views button {
+  min-height: 44px;
+  border-bottom: 2px solid var(--rule);
+}
+#projection-and-spline .curve-views button:hover {
+  background: var(--plot-background);
+}
+#projection-and-spline .curve-views button[aria-pressed="true"] {
+  color: var(--s);
+  font-weight: bold;
+  background: #edf4fb;
+  border-bottom-color: var(--s);
+}
+#projection-and-spline .curve-frame {
+  position: relative;
+}
+#projection-and-spline .curve-key {
+  position: absolute;
+  inset: 0 0.65rem auto;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#projection-and-spline [data-function] {
+  color: var(--active);
+}
+#projection-and-spline [data-function].sum {
+  color: var(--g);
+}
+#projection-and-spline [data-output-info][data-unit="1"] .sample-knot {
+  border-radius: 0;
+}
+#projection-and-spline [data-output-info][data-unit="2"] .sample-knot {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+#projection-and-spline .curve-values button > * {
+  pointer-events: none;
+}
+#projection-and-spline [data-y] {
+  color: var(--g);
+}
+#projection-and-spline [data-y]::before {
+  content: "";
+  display: inline-block;
+  width: 1.3em;
+  margin-right: 0.4em;
+  vertical-align: middle;
+  border-top: 3px solid currentColor;
+}
+#projection-and-spline [data-y].total {
+  color: #111;
+}
+#projection-and-spline [data-y].total::before {
+  border-top: 2px dashed currentColor;
+}
+#projection-and-spline .curve-values {
+  margin-top: 0.3rem;
+  font-size: 0.93em;
+}
+#projection-and-spline .curve-values button {
+  min-height: 21px;
+  color: var(--tone);
+  white-space: nowrap;
+  border-radius: 0.3rem;
+}
+#projection-and-spline .curve-values button::before {
+  content: "";
+  display: inline-block;
+  width: 0.63em;
+  height: 0.63em;
+  margin-right: 0.32em;
+  background: currentColor;
+  border-radius: 50%;
+}
+#projection-and-spline .curve-values [data-neuron="1"]::before {
+  border-radius: 0;
+}
+#projection-and-spline .curve-values [data-neuron="2"]::before {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+#projection-and-spline .curve-values button:hover,
+#projection-and-spline .curve-values button[data-highlight] {
+  background: color-mix(in srgb, var(--tone) 9%, var(--paper));
+}
+#projection-and-spline .hidden[data-highlight] .face {
+  border-color: var(--tone);
+  box-shadow: 0 0 0 1px var(--tone);
+}
+@media (pointer: coarse) {
+  #projection-and-spline :is(#projection-range, #projection-value, .curve-values button, [data-output-info]) {
+    min-height: 44px;
+  }
+}
+#projection-and-spline .panes {
+  display: grid;
+  grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+  gap: 1rem;
+}
+#projection-and-spline .pane {
+  min-width: 0;
+}
+#projection-and-spline .charthead,
+#projection-and-spline .readings {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 8px;
+  flex-wrap: wrap;
+}
+#projection-and-spline .charthead {
+  font-size: 1rem;
+  min-height: 44px;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+#projection-and-spline .readings {
+  justify-content: center;
+  gap: 6px 16px;
+  color: var(--sub);
+  font-size: 0.93em;
+  min-height: 21px;
+  margin-top: 0.3rem;
+}
+#projection-and-spline .readings > span:not([data-contrib]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#projection-and-spline [data-contrib] {
+  white-space: nowrap;
+}
+#projection-and-spline .sample-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pt);
+}
+#projection-and-spline .sample-line {
+  display: inline-block;
+  width: 15px;
+  height: 2px;
+  background: var(--s);
+}
+#projection-and-spline .sample-knot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--active);
+  border-radius: 50%;
+}
+#projection-and-spline .charthead span {
+  white-space: nowrap;
+}
+#projection-and-spline .chart {
+  display: block;
+  width: 100%;
+  background: var(--plot-background);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+#projection-and-spline .chart text {
+  font-size: 12px;
+  font-family: inherit;
+  user-select: none;
+}
+#projection-and-spline .chart .coord {
+  font-size: 16px;
+}
+#projection-and-spline .chart .annot {
+  font-size: 13px;
+}
+#projection-and-spline .state {
+  touch-action: none;
+  cursor: crosshair;
+}
+#projection-and-spline .state:active {
+  cursor: grabbing;
+}
+#projection-and-spline .editor {
+  border-block: 1px solid var(--rule);
+  margin: 12px 0 8px;
+  padding: 10px 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: max-content minmax(70px, 1fr) 86px;
+  gap: 12px;
+}
+#projection-and-spline .param-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+#projection-and-spline .param-label strong {
+  font-size: 13px;
+  color: var(--active);
+  font-weight: bold;
+}
+#projection-and-spline .param-label span {
+  font-size: 12px;
+  color: var(--sub);
+}
+#projection-and-spline .network {
+  position: relative;
+  isolation: isolate;
+}
+#projection-and-spline .paths {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#projection-and-spline .part {
+  appearance: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  position: absolute;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  line-height: 1.1;
+  touch-action: pan-y;
+}
+#projection-and-spline .face {
+  box-sizing: border-box;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--axis);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#projection-and-spline .part .notation {
+  font-size: 16px;
+}
+#projection-and-spline .input .face,
+#projection-and-spline .output .face,
+#projection-and-spline .hidden .face {
+  border-color: color-mix(in srgb, var(--tone) 58%, var(--paper));
+  background: color-mix(in srgb, var(--tone) 6%, var(--paper));
+  height: 100%;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 14px;
+}
+#projection-and-spline .input .face {
+  border-radius: 50%;
+  font-weight: 500;
+}
+#projection-and-spline .input .notation {
+  font-size: 20px;
+}
+#projection-and-spline .face .reading {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-weight: 500;
+  color: var(--tone);
+  font-size: 14px;
+}
+#projection-and-spline .face .bias {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--sub);
+}
+#projection-and-spline .weight .face {
+  height: 27px;
+  border-color: var(--rule);
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+#projection-and-spline .weight .notation {
+  color: var(--tone);
+}
+#projection-and-spline .part:hover .face,
+#projection-and-spline .part[data-related] .face {
+  border-color: var(--tone);
+}
+#projection-and-spline .part[aria-pressed="true"] .face {
+  --active: var(--tone);
+  background: color-mix(in srgb, var(--active) 10%, var(--paper));
+  border-color: var(--active);
+  box-shadow: 0 0 0 1px var(--active);
+}
+#projection-and-spline .part[aria-pressed="true"] .bias,
+#projection-and-spline .part[aria-pressed="true"] .notation {
+  color: var(--active);
+}
+#projection-and-spline .paths .column {
+  font-size: 14px;
+  font-weight: bold;
+  fill: var(--sub);
+}
+#projection-and-spline .paths .hit {
+  stroke: transparent;
+  stroke-width: 15;
+  fill: none;
+  pointer-events: stroke;
+}
+#projection-and-spline .network.compact .face {
+  font-size: 11px;
+  gap: 2px;
+}
+#projection-and-spline .network.compact .hidden .reading {
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+#projection-and-spline .network.compact .weight .face {
+  flex-direction: column;
+  height: 37px;
+  width: 34px;
+  gap: 0;
+}
+#projection-and-spline .network.compact .notation {
+  font-size: 14px;
+}
+#projection-and-spline .network.compact .face .reading {
+  gap: 3px;
+  font-size: 12px;
+}
+#projection-and-spline .network.compact .bias {
+  font-size: 11px;
+  gap: 2px;
+}
+#projection-and-spline .network.compact .output .face {
+  border-radius: 11px;
+}
+#projection-and-spline .network.compact .output .reading {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+@container (max-width:530px) {
+  #projection-and-spline .charthead {
+    min-height: 0;
+  }
+  #projection-and-spline .panes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #projection-and-spline .editor {
+    grid-template-columns: minmax(0, max-content) minmax(48px, 1fr) 74px;
+    gap: 8px;
+  }
+}
+
+@container (max-width: 340px) {
+  #projection-and-spline .network {
+    margin-inline: -7px;
+  }
+  #projection-and-spline .paths .column {
+    font-size: 12px;
+  }
+  #projection-and-spline .network.compact .bias {
+    gap: 1px;
+  }
+}
+
+@container ((max-width: 610px) and (min-width: 531px)) or (max-width: 300px) {
+  #projection-and-spline .curve-views {
+    font-size: 13px;
+  }
+  #projection-and-spline .curve-values {
+    font-size: 12px;
+  }
+  #projection-and-spline .curve-key {
+    font-size: 12px;
+    inset-inline: 0.35rem;
+  }
+}

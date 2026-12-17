@@ -1,0 +1,5 @@
+@import url("fonts/cmu-serif/cmu-serif.css");
+
+:root {
+  --site-font: "CMU Serif", Georgia, serif;
+}

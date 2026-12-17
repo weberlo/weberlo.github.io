@@ -1,5 +1,7 @@
+@import url("../../assets/site-font.css");
+
 body {
-	font-family: 'Courier New';
+	font-family: var(--site-font, Georgia, serif);
 	background-color: #000000;
 	overflow: hidden;
 }

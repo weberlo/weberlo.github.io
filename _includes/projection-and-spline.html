@@ -1,0 +1,57 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/projection-and-spline.css' | relative_url }}">
+<section class="post-figure" id="projection-and-spline" aria-labelledby="projection-title" markdown="0">
+  <strong id="projection-title">From a Projection to a Spline</strong>
+  <noscript>Enable JavaScript to change the initial state and edit the network.</noscript>
+  <div data-explorer hidden>
+    <p>Drag the green point to change the initial state. Select a connection to edit its weight or a neuron to edit its bias. Hover over a neuron or tap it to highlight its curve.</p>
+    <div class="panes">
+      <div class="pane">
+        <div class="charthead">
+          <strong>Input projection</strong>
+          <span data-s></span>
+        </div>
+        <svg class="chart state" role="img" aria-label="Initial state and its projection"></svg>
+        <div class="readings">
+          <span><i class="sample-dot"></i><span data-pair></span></span>
+          <span><i class="sample-line"></i><span data-direction></span></span>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="curve-views" role="group" aria-label="Functions to plot">
+          <button type="button" data-view="activations" aria-pressed="false">Neuron<br>activations</button>
+          <button type="button" data-view="weighted" aria-pressed="false">Weighted<br>contributions</button>
+          <button type="button" data-view="output" aria-pressed="true">Output<br>spline</button>
+        </div>
+        <div class="curve-frame">
+          <svg class="chart spline" role="img" aria-label="Predicted position as a function of the projection"></svg>
+          <div class="curve-key">
+            <span data-function></span>
+            <span data-y></span>
+          </div>
+        </div>
+        <div class="readings" data-output-info>
+          <span><i class="sample-knot"></i><span data-knot></span></span>
+          <span data-contrib></span>
+        </div>
+        <div class="curve-values" role="group" aria-label="Neuron values at the projected input" hidden>
+          <button type="button" data-neuron="0"></button>
+          <button type="button" data-neuron="1"></button>
+          <button type="button" data-neuron="2"></button>
+        </div>
+      </div>
+    </div>
+    <div class="editor">
+      <label for="projection-range" class="param-label">
+        <strong data-field></strong>
+        <span data-detail></span>
+      </label>
+      <input id="projection-range" type="range">
+      <input id="projection-value" type="number" inputmode="decimal" aria-label="Selected parameter value">
+    </div>
+    <div class="network" role="group" aria-label="Two inputs, three ReLU neurons and one predicted position. Use the arrow keys to adjust a focused value.">
+      <svg class="paths" aria-hidden="true"></svg>
+    </div>
+    <span class="sr-only" role="status" data-announce></span>
+  </div>
+</section>
+<script type="module" src="{{ '/assets/weight-space-programming/projection-and-spline.js' | relative_url }}"></script>

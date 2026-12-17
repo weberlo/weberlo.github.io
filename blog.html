@@ -1,0 +1,23 @@
+---
+layout: default
+title: Blog
+permalink: /blog/
+---
+
+<h1>Blog</h1>
+For older posts on category theory and mechanistic interpretability, see <a href="https://www.notion.so/Writing-To-Think-12f6253f12e44090b380f60482810434">here</a>.
+
+<div class="posts">
+  {% for post in site.posts %}
+  <article class="post">
+    <h2><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title | escape }}</a></h2>
+    <p class="date"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%B %e, %Y" }}</time></p>
+    <div class="entry">
+      {{ post.excerpt }}
+    </div>
+    <a href="{{ site.baseurl }}{{ post.url }}" class="read-more">Read More</a>
+  </article>
+  {% else %}
+  <p>No posts yet.</p>
+  {% endfor %}
+</div>

@@ -1,0 +1,45 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/line-integral.css' | relative_url }}">
+<figure id="line-integral" class="post-figure" aria-labelledby="line-integral-title" markdown="0">
+  <strong id="line-integral-title">From Line Integrals to Ridge Functions</strong>
+  <noscript>Enable JavaScript to rotate the integration line and change its offset.</noscript>
+  <div data-explorer hidden>
+    <p>Use the angle slider to rotate the blue arrow \(u_\theta\). Drag the black line or use the offset slider to move it across the peaks.</p>
+    <div class="settings">
+      <div>
+        <label for="integral-angle">Normal Angle \(\theta\)</label>
+        <span data-degrees></span>
+        <input id="integral-angle" type="range" min="0" max="180" step="0.5" value="90">
+      </div>
+      <div>
+        <label for="integral-offset">Line Offset \(s\)</label>
+        <span data-offset></span>
+        <input id="integral-offset" type="range" min="-1" max="1" step="0.001" value="0">
+      </div>
+    </div>
+    <div class="panels">
+      <div>
+        <strong>Original Function</strong>
+        <canvas class="field" data-source role="img" aria-label="Two round peaks A and B below a narrow vertical peak C. The black arrow indicates increasing q along the selected line."></canvas>
+      </div>
+      <div>
+        <strong>Ridge Function</strong>
+        <canvas class="field" data-ridge role="img" aria-label="The integral at each offset s is repeated along the entire corresponding line."></canvas>
+      </div>
+      <div>
+        <strong>Height Along the Line</strong>
+        <canvas class="profile" data-slice role="img" aria-label="Height of the original function as q increases along the black arrow."></canvas>
+        <div class="axis-label">Along the Line, \(q\)</div>
+        <div class="reading">Area \(= {}\)<span data-area></span></div>
+      </div>
+      <div>
+        <strong>Line Integral</strong>
+        <canvas class="profile" data-projection role="img" aria-label="The colored areas show the contributions of A, B and C at each offset. The dot marks the selected integral."></canvas>
+        <div class="axis-label">Line Offset, \(s\)</div>
+        <div class="reading">\(P_\theta(s) = {}\) <span data-integral></span></div>
+      </div>
+    </div>
+    <span role="status" class="sr-only"></span>
+  </div>
+  <figcaption>The area under the cross section gives one point on the line integral curve. Each point sets the height of the ridge along a whole line. At \(90^\circ\), A and B contribute equally at the same offset. At \(60^\circ\), all three peaks are distinct.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/line-integral.js' | relative_url }}"></script>

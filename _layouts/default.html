@@ -11,6 +11,7 @@
 
     <link rel="stylesheet" type="text/css" href="{{ site.baseurl }}/style.css" />
     <link rel="alternate" type="application/rss+xml" title="{{ site.name }} - {{ site.description }}" href="{{ site.baseurl }}/feed.xml" />
+    <link rel="stylesheet" href="{{ '/assets/site-font.css' | relative_url }}">
     <script src="{{ site.baseurl }}/assets/avatar-morph.js" defer></script>
 
     <!-- Created with Jekyll Now - http://github.com/barryclark/jekyll-now -->
@@ -34,12 +35,25 @@
           </div>
 
           <nav>
-            <a href="{{ site.baseurl }}/projects">Projects</a>
+            <a href="{{ site.baseurl }}/blog/">Blog</a>
             <a href="{% link assets/cv.pdf %}">CV</a>
-            <a href="https://scholar.google.com/citations?user=xa1NqgUAAAAJ">Scholar</a>
-            <a href="https://github.com/weberlo">Github</a>
-            <a href="https://twitter.com/DoobsParn">Twitter</a>
-            <a href="https://www.linkedin.com/in/logan-weber-052702b3/">LinkedIn</a>
+            <!-- <a href="https://scholar.google.com/citations?user=xa1NqgUAAAAJ">Scholar</a> -->
+            <span class="social-links">
+              <a href="https://github.com/weberlo" aria-label="GitHub">
+                <span class="svg-icon github" aria-hidden="true"></span>
+              </a>
+              <a href="https://x.com/DoobsParn" aria-label="X">
+                <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="12" fill="#000"/>
+                  <svg x="5" y="5" width="14" height="14" viewBox="0 0 1200 1227">
+                    <path fill="#fff" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/>
+                  </svg>
+                </svg>
+              </a>
+              <a href="https://www.linkedin.com/in/logan-weber-052702b3/" aria-label="LinkedIn">
+                <span class="svg-icon linkedin" aria-hidden="true"></span>
+              </a>
+            </span>
           </nav>
         </header>
       </div>

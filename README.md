@@ -4,6 +4,27 @@ Powered by [Jekyll](https://jekyllrb.com/) and the [Jekyll Now](https://www.jeky
 
 Run `jekyll serve` to test.
 
+## Writing blog posts
+
+Create a Markdown file in `_drafts/` with `layout: post`, a title, an excerpt,
+and a unique permalink in its front matter.
+
+Run `jekyll serve --drafts` to preview drafts at <http://localhost:4000/blog/>.
+Drafts are excluded from normal builds.
+
+To mark an open editorial question in a draft, add:
+
+```liquid
+{% include post-todo.html text="Verify the reported latency." %}
+```
+
+When ready to publish, create `_posts/` if needed, move a draft there, and name it
+`YYYY-MM-DD-post-slug.md`, using its publication date. Keep `layout: post` and a
+permalink such as `/blog/post-slug/` in its front matter. Posts appear on the
+blog index automatically.
+
+## Header avatar
+
 The header avatar waits for five seconds of continuous mouse hover, then plays
 the tuned DiffMorpher sequence from SpongeBob to the portrait over eight seconds.
 Leaving the image reverses from the current frame; leaving during the delay

@@ -19,7 +19,9 @@ html {
 
 body {
 	background: $white;
-  font: 18px/1.4 $helvetica;
+  font-family: var(--site-font, Georgia, serif);
+  font-size: 18px;
+  line-height: 1.4;
   color: $darkGray;
 }
 
@@ -31,7 +33,6 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: $helveticaNeue;
   color: $darkerGray;
   font-weight: bold;
 
@@ -209,7 +210,6 @@ img {
   margin: 0;
   color: $darkGray;
   cursor: pointer;
-  font-family: $helveticaNeue;
   font-weight: 300;
   font-size: 28px;
   letter-spacing: 1px;
@@ -228,7 +228,6 @@ img {
 nav {
   float: right;
   margin-top: 30px; // @TODO: Vertically middle align
-  font-family: $helveticaNeue;
   font-size: 14px;
 
   @include mobile {
@@ -248,6 +247,39 @@ nav {
     @include mobile {
       margin: 0 10px;
       color: $blue;
+    }
+  }
+
+  .social-links {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 14px;
+    vertical-align: middle;
+
+    @include mobile {
+      margin-left: 0;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      margin: 0;
+      border-radius: 50%;
+
+      &:hover {
+        background-color: $lightGray;
+      }
+    }
+
+    .svg-icon {
+      width: 24px;
+      height: 24px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
     }
   }
 }
@@ -274,6 +306,36 @@ nav {
     color: $gray;
     font-size: 22px;
     font-style: italic;
+  }
+
+  .post-todo {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75em;
+    margin: 1.3em 0;
+    padding: 0.7em 0.9em;
+    border: 1px solid #e3d5ae;
+    border-left: 3px solid #b58b35;
+    border-radius: 0.5rem;
+    background: #fff9eb;
+  }
+
+  .post-todo__label {
+    color: #73531c;
+    font-size: 0.8em;
+    letter-spacing: 0.04em;
+  }
+
+  .post-todo__text {
+    min-width: 0;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
   }
 
   .comments {

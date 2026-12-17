@@ -1,0 +1,86 @@
+#line-integral {
+  --ink: #262e3a;
+  --sub: #526176;
+  --rule: #dce3eb;
+  --blue: #225e9d;
+  container-type: inline-size;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#line-integral-title { font-size: 1.125rem; }
+#line-integral p {
+  margin: 0.45em 0 0.8em;
+  color: var(--sub);
+}
+#line-integral .panels,
+#line-integral .settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem clamp(0.45rem, 3cqw, 1.4rem);
+}
+#line-integral input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+#line-integral .settings { margin: 0.85rem 0; }
+#line-integral .settings > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.55rem;
+  align-items: center;
+}
+#line-integral .settings span { color: var(--blue); }
+#line-integral input {
+  grid-column: 1 / -1;
+  accent-color: var(--blue);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  height: 1.8rem;
+  cursor: pointer;
+}
+#line-integral .panels { text-align: center; }
+#line-integral .panels > div { min-width: 0; }
+#line-integral .panels strong { display: block; margin-bottom: 0.35rem; }
+#line-integral canvas {
+  display: block;
+  width: 100%;
+  user-select: none;
+}
+#line-integral .field {
+  aspect-ratio: 1;
+  border-radius: 0.4rem;
+  cursor: crosshair;
+  touch-action: none;
+}
+#line-integral .profile { height: clamp(112px, 22cqw, 155px); }
+#line-integral [data-projection] {
+  touch-action: none;
+  cursor: ew-resize;
+}
+#line-integral .axis-label { color: var(--sub); font-size: 0.93em; }
+#line-integral .reading { margin-top: 0.25rem; color: var(--blue); }
+#line-integral figcaption { margin-top: 1rem; font-size: 1em; }
+#line-integral .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@container (max-width: 500px) {
+  #line-integral .settings { grid-template-columns: 1fr; row-gap: 0.4rem; }
+  #line-integral .panels { font-size: 0.82rem; }
+}
+@container (max-width: 320px) {
+  #line-integral .panels strong { min-height: 2.8em; align-content: end; }
+}
+@media (pointer: coarse) {
+  #line-integral input { min-height: 44px; }
+}

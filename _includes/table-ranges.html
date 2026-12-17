@@ -1,0 +1,109 @@
+<style>
+  .post-table .table-mean {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+  }
+
+  .post-table .table-range {
+    display: block;
+    color: #555;
+    white-space: nowrap;
+  }
+
+  @media screen {
+    .post-table td:has(> .table-mean[aria-describedby]),
+    .post-table .table-mean[aria-describedby] {
+      cursor: help;
+    }
+
+    .post-table .table-mean[aria-describedby] {
+      border-bottom: 1px dotted #8997a6;
+    }
+
+    .post-table td:hover > .table-mean,
+    .post-table .table-mean:focus-visible {
+      color: #225e9d;
+      border-color: currentColor;
+    }
+
+    .post-table .table-range[role="tooltip"] {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      padding: .35em .65em;
+      border: 1px solid #dce3eb;
+      border-radius: .4em;
+      background: #fff;
+      color: #333;
+      box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+      pointer-events: none;
+    }
+
+    .post-table .table-range[data-open] {
+      display: block;
+    }
+  }
+</style>
+
+<script type="module">
+  let active;
+
+  function hide() {
+    active?.removeAttribute('data-open');
+    active = null;
+  }
+
+  function show(mean, range) {
+    hide();
+    active = range;
+    range.setAttribute('data-open', '');
+    // Keep the range inside the viewport, even in a horizontally scrolled table.
+    const box = mean.getBoundingClientRect();
+    const gap = 8;
+    const left = box.left + (box.width - range.offsetWidth) / 2;
+    const above = box.top - range.offsetHeight - gap;
+    const rightLimit = document.documentElement.clientWidth - range.offsetWidth - gap;
+    range.style.left = Math.max(gap, Math.min(left, rightLimit)) + 'px';
+    range.style.top = (above >= gap ? above : box.bottom + gap) + 'px';
+  }
+
+  document.querySelectorAll('.post-table td > .table-range').forEach((range, index) => {
+    const cell = range.parentElement;
+    const mean = range.previousElementSibling;
+    range.id = 'table-range-' + index;
+    range.setAttribute('role', 'tooltip');
+    range.prepend('Min–max ');
+    mean.setAttribute('aria-describedby', range.id);
+
+    cell.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') show(mean, range);
+    });
+    cell.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && active === range) hide();
+    });
+    mean.addEventListener('focus', () => {
+      if (mean.matches(':focus-visible')) show(mean, range);
+    });
+    mean.addEventListener('blur', () => {
+      if (active === range) hide();
+    });
+    cell.addEventListener('click', event => {
+      if (event.pointerType === 'mouse') return;
+      if (active === range) hide();
+      else show(mean, range);
+    });
+  });
+
+  document.addEventListener('pointerdown', event => {
+    if (active && !active.parentElement.contains(event.target)) hide();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hide();
+  });
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+</script>
