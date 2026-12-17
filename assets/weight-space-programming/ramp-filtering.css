@@ -1,0 +1,135 @@
+#ramp-filtering {
+  --ink: #262e3a;
+  --sub: #526176;
+  --blue: #225e9d;
+  --raw: #8249a6;
+  --ramp: #087f73;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#rb-title { font-size: 1.125rem; }
+#ramp-filtering p {
+  margin: 0.45em 0 0.8em;
+  color: var(--sub);
+}
+#ramp-filtering .rb-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1.6rem;
+}
+#ramp-filtering .rb-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+#ramp-filtering .rb-slider > span,
+#ramp-filtering .rb-mid > span { color: var(--blue); }
+#ramp-filtering input {
+  accent-color: var(--blue);
+  margin: 0;
+  cursor: pointer;
+}
+#ramp-filtering input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+#ramp-filtering input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 1.8rem;
+}
+#ramp-filtering .rb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+#ramp-filtering .rb-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: clamp(5px, 1.7cqw, 14px);
+  margin: 0.85rem 0 0.65rem;
+  text-align: center;
+}
+#ramp-filtering .rb-panels strong {
+  display: block;
+  font-size: clamp(0.72rem, 2.5cqw, 0.875rem);
+  margin-bottom: 0.35rem;
+  white-space: nowrap;
+}
+#ramp-filtering canvas {
+  display: block;
+  width: 100%;
+  user-select: none;
+}
+#ramp-filtering .rb-map {
+  aspect-ratio: 1;
+  border-radius: 0.4rem;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#ramp-filtering .rb-mid {
+  margin-top: 0.3rem;
+  font-size: 0.93em;
+  color: var(--sub);
+}
+#ramp-filtering .rb-mid > span { margin-left: 0.3rem; }
+#ramp-filtering .rb-scale {
+  display: flex;
+  gap: 0.45rem;
+  justify-content: center;
+  margin-bottom: 0.45rem;
+  color: var(--sub);
+  font-size: 0.93em;
+  line-height: 1;
+}
+#ramp-filtering #rb-scale { height: 34px; width: min(66%, 365px); }
+#ramp-filtering .rb-key {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(8px, 4cqw, 34px);
+  margin: 0.45rem 0 0.2rem;
+  font-size: 0.93em;
+}
+#ramp-filtering .rb-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+#ramp-filtering .rb-key i { width: 1.5em; border-top: 3px solid; }
+#ramp-filtering .rb-key .rb-ref { border-top: 2px dashed var(--ink); }
+#ramp-filtering .rb-unfiltered { color: var(--raw); }
+#ramp-filtering .rb-filtered { color: var(--ramp); }
+#rb-section { height: clamp(174px, 30cqw, 212px); }
+#ramp-filtering .rb-x { text-align: center; font-size: 0.93em; color: var(--sub); }
+#ramp-filtering figcaption { margin-top: 1rem; font-size: 1em; }
+#ramp-filtering .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@container (max-width: 450px) {
+  #ramp-filtering .rb-controls { grid-template-columns: 1fr; row-gap: 0.1rem; }
+  #ramp-filtering .rb-mid > span { display: block; margin-left: 0; }
+}
+@container (max-width: 345px) {
+  #ramp-filtering .rb-key, #ramp-filtering .rb-scale, #ramp-filtering .rb-mid { font-size: 0.72rem; }
+  #ramp-filtering .rb-key { gap: 7px; }
+  #ramp-filtering .rb-key i { width: 1em; }
+}
+@media (pointer: coarse) {
+  #ramp-filtering input[type="range"], #ramp-filtering .rb-toggle { min-height: 44px; }
+}

@@ -1,0 +1,52 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/ramp-filtering.css' | relative_url }}">
+<figure id="ramp-filtering" class="post-figure" aria-labelledby="rb-title" markdown="0">
+  <strong id="rb-title">Reconstruction With and Without Ramp Filtering</strong>
+  <noscript>Enable JavaScript to compare the two reconstructions.</noscript>
+  <div data-explorer hidden>
+    <p>Try increasing the number of angles from 13 to 60. Drag the dashed line across any image to compare the three cross sections.</p>
+    <div class="rb-controls">
+      <div class="rb-slider">
+        <label for="rb-n">Projection Angles</label>
+        <span id="rb-count">13</span>
+        <input id="rb-n" type="range" min="1" max="90" step="1" value="13" aria-label="Number of equally spaced projection angles">
+      </div>
+      <label class="rb-toggle"><input id="rb-match" type="checkbox" checked> Match peak heights</label>
+    </div>
+    <div class="rb-panels">
+      <div>
+        <strong>Original</strong>
+        <canvas class="rb-map" id="rb-original" role="img" aria-label="The original function has two round peaks below a narrow vertical peak."></canvas>
+        <div class="rb-mid">At \(x = 0\) <span id="rb-v0"></span></div>
+      </div>
+      <div>
+        <strong>Unfiltered</strong>
+        <canvas class="rb-map" id="rb-raw" role="img" aria-label="Adding the raw projections spreads each peak into the gaps."></canvas>
+        <div class="rb-mid">At \(x = 0\) <span id="rb-v1"></span></div>
+      </div>
+      <div>
+        <strong>Ramp-Filtered</strong>
+        <canvas class="rb-map" id="rb-ramp" role="img" aria-label="Filtering each projection sharpens the peaks. Streaks fade as you add more angles."></canvas>
+        <div class="rb-mid">At \(x = 0\) <span id="rb-v2"></span></div>
+      </div>
+    </div>
+    <div class="rb-scale">
+      <span id="rb-units">Relative Height</span>
+      <canvas id="rb-scale" role="img" aria-label="All three maps use a signed square-root color scale. Blue is positive, orange is negative."></canvas>
+    </div>
+    <div class="rb-slider">
+      <label for="rb-y">Horizontal Slice</label>
+      <span>\(y = {}\)<span id="rb-yvalue">−0.289</span></span>
+      <input type="range" min="-1" max="1" step="0.001" id="rb-y" value="-0.289" aria-label="Vertical position of horizontal cross section">
+    </div>
+    <div class="rb-key" aria-hidden="true">
+      <span><i class="rb-ref"></i>Original</span>
+      <span><i class="rb-unfiltered"></i>Unfiltered</span>
+      <span><i class="rb-filtered"></i>Ramp-Filtered</span>
+    </div>
+    <canvas id="rb-section" role="img" aria-label="Heights along the dashed slice. The black dashed curve is the original, purple is unfiltered, and teal is ramp-filtered."></canvas>
+    <div class="rb-x">Horizontal Position \(x\)</div>
+    <span class="sr-only" role="status" id="rb-status"></span>
+  </div>
+  <figcaption>Adding more angles reduces the streaks, but the unfiltered reconstruction stays blurry. The dots mark the midpoint of each slice. With peak matching on, each panel’s maximum is scaled to one. Turn it off to compare the unscaled heights.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/ramp-filtering.js' | relative_url }}"></script>
