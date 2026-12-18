@@ -59,6 +59,21 @@
   cursor: crosshair;
   touch-action: none;
 }
+#line-integral .vector-field { position: relative; }
+#line-integral .vector-field > span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  padding: 0.08em 0.2em;
+  border-radius: 0.25em;
+  background: rgb(255 255 255 / 88%);
+  font-size: clamp(12px, 2.3cqw, 15px);
+  line-height: 1.05;
+  pointer-events: none;
+  user-select: none;
+}
+#line-integral .vector-field > span * { pointer-events: none; }
+#line-integral .vector-field .normal { color: var(--blue); }
 #line-integral .profile { height: clamp(112px, 22cqw, 155px); }
 #line-integral [data-projection] {
   touch-action: none;
@@ -74,12 +89,15 @@
   clip-path: inset(50%);
   overflow: hidden;
 }
+@container (max-width: 600px) {
+  #line-integral .panels strong > span { display: block; }
+}
 @container (max-width: 500px) {
   #line-integral .settings { grid-template-columns: 1fr; row-gap: 0.4rem; }
   #line-integral .panels { font-size: 0.82rem; }
 }
-@container (max-width: 320px) {
-  #line-integral .panels strong { min-height: 2.8em; align-content: end; }
+@container (max-width: 350px) {
+  #line-integral .panels strong { min-height: 4.2em; align-content: end; }
 }
 @media (pointer: coarse) {
   #line-integral input { min-height: 44px; }

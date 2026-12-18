@@ -130,6 +130,50 @@ function drawRidge(c, w, { a, b, parts }) {
   c.fillRect(0, 0, w, w);
 }
 
+// Both fields use the same geometry. Keep the typeset labels upright and
+// place them near their anchors, clear of the two lines and earlier labels.
+function placeVectors(w, { a, b }, s, anchors, occupied) {
+  const r = w / 2;
+  for (const [x, y] of Object.values(anchors)) occupied.push([x, y, 6, 6]);
+  for (const [name, [x, y]] of Object.entries(anchors)) {
+    const labels = figure.querySelectorAll(".vector-field > ." + name);
+    const bounds = labels[0].getBoundingClientRect();
+    const hw = bounds.width / 2, hh = bounds.height / 2;
+    // Half-extents of the label projected onto the normal and tangent.
+    const dn = Math.abs(a) * hw + Math.abs(b) * hh;
+    const dq = Math.abs(b) * hw + Math.abs(a) * hh;
+    let best = Infinity, cx, cy;
+    for (let i = -60; i <= 60; i += 5) {
+      for (let j = -60; j <= 60; j += 5) {
+        const X = clamp(x + i, hw + 3, w - hw - 3);
+        const Y = clamp(y + j, hh + 3, w - hh - 3);
+        const distance = Math.hypot(X - x, Y - y);
+        if (distance >= best) continue;
+        const n = a * (X - r) - b * (Y - r);
+        const q = -b * (X - r) - a * (Y - r);
+        const fromLine = Math.abs(n - r * s) - dn;
+        const fromNormal = Math.max(Math.abs(q) - dq, -n - dn, n - 0.86 * r - dn);
+        let gap = Math.min(fromLine, fromNormal);
+        for (const [u, v, rx, ry] of occupied) {
+          gap = Math.min(gap, Math.max(Math.abs(X - u) - hw - rx, Math.abs(Y - v) - hh - ry));
+        }
+        const score = distance + 60 * Math.max(0, 2 - gap);
+        // Keep equal placements stable as the user drags the line.
+        if (score < best - 0.01) {
+          best = score;
+          cx = X;
+          cy = Y;
+        }
+      }
+    }
+    occupied.push([cx, cy, hw, hh]);
+    for (const label of labels) {
+      label.style.left = 100 * cx / w + "%";
+      label.style.top = 100 * cy / w + "%";
+    }
+  }
+}
+
 function drawField(canvas, G, s, original) {
   const { c, w } = frame(canvas);
   const { a, b } = G, r = w / 2;
@@ -149,7 +193,10 @@ function drawField(canvas, G, s, original) {
   line(c, x - w * dx, y - w * dy, x + w * dx, y + w * dy, ink, 1.7);
   const edge = (p, t) => Math.abs(t) < 1e-9 ? Infinity : ((t > 0 ? w : 0) - p) / t;
   const length = Math.min(edge(x, dx), edge(y, dy)) - 4;
-  if (length > 10) arrow(c, x + length * dx, y + length * dy, dx, dy, ink);
+  // When the dot is right at the border, draw the arrow just behind it.
+  const head = length > 10 ? length : -12;
+  const qTipX = x + head * dx, qTipY = y + head * dy;
+  arrow(c, qTipX, qTipY, dx, dy, ink);
   dot(c, x, y, 4.5, "#fff");
   dot(c, x, y, 2.9, ink);
 
@@ -166,13 +213,19 @@ function drawField(canvas, G, s, original) {
       const fromArrow = Math.hypot(along, normal - clamp(normal, 0, 0.43));
       return w * Math.min(fromArrow, Math.abs(normal - s / 2));
     }
-    candidates.forEach((positions, i) => {
+    const letters = candidates.map((positions, i) => {
       const [X, Y] = positions.find(p => clearance(p) > 12) ||
         positions.reduce((p, q) => clearance(p) > clearance(q) ? p : q);
       dot(c, X * w, Y * w, 8, paper);
       c.fillStyle = ink;
       c.fillText("ABC"[i], X * w, Y * w + 0.5);
+      return [X * w, Y * w, 8, 8];
     });
+    placeVectors(w, G, s, {
+      normal: [tipX, tipY],
+      tangent: [qTipX, qTipY],
+      offset: [x, y],
+    }, letters);
   }
 }
 
@@ -282,7 +335,10 @@ function setupIntegral(root) {
   }
   get("[data-explorer]").hidden = false;
   render();
-  new ResizeObserver(render).observe(root);
+  const resize = new ResizeObserver(render);
+  resize.observe(root);
+  // MathJax can change the label dimensions after the first paint.
+  for (const label of source.parentElement.querySelectorAll(":scope > span")) resize.observe(label);
   document.fonts.ready.then(render);
 }
 

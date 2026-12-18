@@ -1,0 +1,114 @@
+#locating-a-peak {
+  --ink: #262e3a;
+  --sub: #526176;
+  --blue: #225e9d;
+  --orange: #ad481e;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#peak-title { font-size: 1.125rem; }
+#locating-a-peak p {
+  margin: 0.45em 0 0.8em;
+  color: var(--sub);
+}
+#locating-a-peak .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.5rem;
+  margin-bottom: 1rem;
+}
+#locating-a-peak .choices span { color: var(--sub); }
+#locating-a-peak [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+#locating-a-peak button {
+  min-width: 2.4rem;
+  min-height: 2.1rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid #bfccdb;
+  border-radius: 0.4rem;
+  background: white;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+#locating-a-peak button:hover { background: #f0f5fb; }
+#locating-a-peak button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+#locating-a-peak button[data-mode="h"][aria-pressed="true"] {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+#locating-a-peak :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+#locating-a-peak .peak-field {
+  position: relative;
+  user-select: none;
+}
+#locating-a-peak .peak-field canvas {
+  position: absolute;
+  cursor: crosshair;
+}
+#locating-a-peak .peak-field [data-source] {
+  touch-action: none;
+  cursor: grab;
+}
+#locating-a-peak .peak-field [data-source]:active { cursor: grabbing; }
+#locating-a-peak .peak-field svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+#locating-a-peak .positions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 1.25rem;
+  margin-top: 0.5rem;
+}
+#locating-a-peak .positions > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+#locating-a-peak output { color: var(--blue); }
+#locating-a-peak input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 1.8rem;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+#locating-a-peak figcaption { margin-top: 1rem; font-size: 1em; }
+#locating-a-peak .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@container (max-width: 350px) {
+  #locating-a-peak .positions { grid-template-columns: 1fr; }
+}
+@media (pointer: coarse) {
+  #locating-a-peak input, #locating-a-peak button { min-height: 44px; }
+  #locating-a-peak button { min-width: 44px; }
+}

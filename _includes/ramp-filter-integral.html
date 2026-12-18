@@ -1,0 +1,66 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/ramp-filter-integral.css' | relative_url }}">
+<figure id="ramp-filter-integral" class="post-figure" aria-labelledby="rfi-title" markdown="0">
+  <strong id="rfi-title">Ramp Filtering a Projection of Two Peaks</strong>
+  <noscript>Enable JavaScript to explore how the ramp filter combines line integrals.</noscript>
+  <div data-explorer hidden>
+    <p>Choose a line offset <i>s</i> on the top plot. Select <strong>Sweep t</strong> to move the two squares away from the blue dot and watch the signed area accumulate.</p>
+    <div class="rf-section">
+      <div class="rf-head">
+        <strong>Projection at 0°</strong>
+        <div class="rf-tune">
+          <label>
+            <span class="rf-sliderkey"><span>Line offset <i>s</i></span><output id="rfi-so">1.20</output></span>
+            <input id="rfi-s" type="range" min="0" max="4" step="0.01" value="1.2" aria-label="Line offset s">
+          </label>
+        </div>
+      </div>
+      <svg id="rfi-input" class="rf-chart" role="img" aria-label="The two peaks in the vertical projection"></svg>
+      <div class="rf-triple">
+        <span><span><span class="rf-glyph">□</span><i>P</i>(<i>s</i> − <i>t</i>)</span><span class="rf-val" id="rfi-left"></span></span>
+        <span><span><span class="rf-pos rf-glyph">●</span><i>P</i>(<i>s</i>)</span><span class="rf-val" id="rfi-center"></span></span>
+        <span><span><span class="rf-glyph">□</span><i>P</i>(<i>s</i> + <i>t</i>)</span><span class="rf-val" id="rfi-right"></span></span>
+      </div>
+    </div>
+    <div class="rf-section">
+      <div class="rf-head">
+        <strong>Ramp filter integrand</strong>
+        <div class="rf-tune">
+          <label>
+            <span class="rf-sliderkey"><span>Distance <i>t</i></span><output id="rfi-to">0.20</output></span>
+            <input id="rfi-t" type="range" min="0" max="4" step="0.01" value="0.20" aria-label="Distance t from the selected offset">
+          </label>
+          <button type="button" id="rfi-sweep">Sweep t</button>
+        </div>
+      </div>
+      <div class="rf-head">
+        <div class="rf-legend">
+          <span><i class="rf-bit rf-solid"></i>Positive area</span>
+          <span><i class="rf-bit rf-dip"></i>Negative area</span>
+        </div>
+        <span>Height at <i>t</i> &nbsp;<span class="rf-val" id="rfi-height"></span></span>
+      </div>
+      <svg id="rfi-integrand" class="rf-chart" role="img" aria-label="Signed integrand as a function of t"></svg>
+      <div class="rf-triple">
+        <span><span>Area 0 to <i>t</i></span><span id="rfi-sofar" class="rf-val"></span></span>
+        <span><span>Area <i>t</i> to 4</span><span id="rfi-remainder" class="rf-val"></span></span>
+        <span><span>Area 4 to ∞</span><span id="rfi-tail" class="rf-val"></span></span>
+      </div>
+    </div>
+    <div class="rf-section">
+      <div class="rf-head">
+        <strong>Filtered projection</strong>
+        <div class="rf-legend">
+          <span><i class="rf-sample rf-prefix"></i>Up to <i>t</i></span>
+          <span><i class="rf-sample"></i>Full integral</span>
+        </div>
+      </div>
+      <svg id="rfi-result" class="rf-chart" role="img" aria-label="The partial and complete ramp-filtered profiles"></svg>
+      <div class="rf-values rf-summary" aria-live="polite" aria-atomic="true">
+        <span>Offset <i>s</i> &nbsp;<span id="rfi-at"></span></span>
+        <span class="rf-pos">Full integral <i>g</i>(<i>s</i>) &nbsp;<strong id="rfi-net"></strong></span>
+      </div>
+    </div>
+  </div>
+  <figcaption>At the selected offset \(s\), the three signed areas add up to \(g_0(s)\). The dashed curve shows the integral up to distance \(t\) for every offset. The solid curve includes the rest of the integral. Beyond \(t=4\), both neighbors are zero, but the center term \(2P_0(s)\) can still contribute.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/ramp-filter-integral.js' | relative_url }}"></script>

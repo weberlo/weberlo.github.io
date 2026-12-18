@@ -1,0 +1,72 @@
+#ramp-filter-integral {
+  --rfi-p: #225e9d;
+  --rfi-n: #ad481e;
+  --rfi-ink: #262e3a;
+  --rfi-quiet: #526176;
+  --rfi-axis: #95a6b9;
+  --rfi-rule: #dce5ee;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--rfi-ink);
+}
+#rfi-title { font-size: 1.125rem; }
+#ramp-filter-integral p {
+  margin: 0.45em 0 0.8em;
+  color: var(--rfi-quiet);
+}
+#ramp-filter-integral input {
+  display: block;
+  width: 100%;
+  height: 1.8rem;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--rfi-p);
+}
+#ramp-filter-integral output { color: var(--rfi-p); }
+#ramp-filter-integral button {
+  min-width: 5rem;
+  min-height: 2.1rem;
+  border: 1px solid #bfccdb;
+  border-radius: 0.4rem;
+  background: white;
+  padding: 0.25em 0.75em;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#ramp-filter-integral button:hover { background: #eff5fb; }
+#ramp-filter-integral :focus-visible { outline: 2px solid var(--rfi-p); outline-offset: 2px; }
+#ramp-filter-integral figcaption { margin-top: 1rem; font-size: 1em; }
+#ramp-filter-integral .rf-section { margin-top: 13px; }
+#ramp-filter-integral .rf-section + .rf-section { border-top: 1px solid #dce3eb; padding-top: 12px; }
+#ramp-filter-integral .rf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 18px; justify-content: space-between; }
+#ramp-filter-integral .rf-tune { display: flex; gap: 12px; align-items: center; flex: 1 1 255px; max-width: 365px; }
+#ramp-filter-integral .rf-tune label { flex: 1 1 auto; min-width: 0; }
+#ramp-filter-integral .rf-sliderkey { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#ramp-filter-integral .rf-chart { display: block; touch-action: pan-y; cursor: crosshair; user-select: none; width: 100%; overflow: visible; }
+#ramp-filter-integral .rf-chart text { font-family: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+#ramp-filter-integral .rf-values { display: flex; align-items: baseline; justify-content: center; gap: 4px clamp(10px,4cqw,34px); flex-wrap: wrap; }
+#ramp-filter-integral .rf-triple { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; text-align: center; }
+#ramp-filter-integral .rf-triple > span { display: flex; align-items: baseline; justify-content: center; gap: 3px 8px; flex-wrap: wrap; }
+#ramp-filter-integral .rf-val { font-weight: 500; color: var(--rfi-ink); }
+#ramp-filter-integral .rf-pos { color: var(--rfi-p); }
+#ramp-filter-integral .rf-neg { color: var(--rfi-n); }
+#ramp-filter-integral .rf-glyph { margin-right: 4px; }
+#ramp-filter-integral .rf-bit { display: inline-block; width: 14px; height: 9px; margin-right: 5px; border-radius: 2px; }
+#ramp-filter-integral .rf-solid { background: color-mix(in srgb,var(--rfi-p) 62%,#fff); }
+#ramp-filter-integral .rf-dip { background: color-mix(in srgb,var(--rfi-n) 62%,#fff); }
+#ramp-filter-integral .rf-sample { display: inline-block; width: 20px; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--rfi-p); }
+#ramp-filter-integral .rf-prefix { border-top: 2px dashed var(--rfi-quiet); }
+#ramp-filter-integral .rf-summary { margin-top: 5px; }
+#ramp-filter-integral .rf-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+@container (max-width:535px) {
+  #ramp-filter-integral .rf-tune { flex: 1 0 100%; max-width: none; }
+  #ramp-filter-integral .rf-triple > span { flex-direction: column; align-items: center; justify-content: flex-start; }
+}

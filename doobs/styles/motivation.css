@@ -24,6 +24,12 @@ iframe#justDoIt {
 	transition-timing-function: ease-in-out;
 }
 
+iframe#justDoIt.waiting {
+	width: 84px;
+	height: 47px;
+	opacity: 0;
+}
+
 a#back {
 	position: absolute;
 	left: 50%;

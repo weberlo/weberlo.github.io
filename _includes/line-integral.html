@@ -3,7 +3,7 @@
   <strong id="line-integral-title">From Line Integrals to Ridge Functions</strong>
   <noscript>Enable JavaScript to rotate the integration line and change its offset.</noscript>
   <div data-explorer hidden>
-    <p>Use the angle slider to rotate the blue arrow \(u_\theta\). Drag the black line or use the offset slider to move it across the peaks.</p>
+    <p>Use the angle slider to rotate the blue normal \(u_\theta\). Drag the black line to change its offset \(s\). The black dot marks \(s u_\theta\), and the black arrow points along \(u_\theta^\perp\), the direction of increasing \(q\).</p>
     <div class="settings">
       <div>
         <label for="integral-angle">Normal Angle \(\theta\)</label>
@@ -18,21 +18,31 @@
     </div>
     <div class="panels">
       <div>
-        <strong>Original Function</strong>
-        <canvas class="field" data-source role="img" aria-label="Two round peaks A and B below a narrow vertical peak C. The black arrow indicates increasing q along the selected line."></canvas>
+        <strong>Original Function <span>\(f(x,y)\)</span></strong>
+        <div class="vector-field">
+          <canvas class="field" data-source role="img" aria-label="Two round peaks A and B below a narrow vertical peak C. The black arrow indicates increasing q along the selected line."></canvas>
+          <span class="normal" aria-hidden="true">\(u_\theta\)</span>
+          <span class="tangent" aria-hidden="true">\(u_\theta^\perp\)</span>
+          <span class="offset" aria-hidden="true">\(s u_\theta\)</span>
+        </div>
       </div>
       <div>
-        <strong>Ridge Function</strong>
-        <canvas class="field" data-ridge role="img" aria-label="The integral at each offset s is repeated along the entire corresponding line."></canvas>
+        <strong>Ridge Function <span>\(R_\theta(x,y)\)</span></strong>
+        <div class="vector-field">
+          <canvas class="field" data-ridge role="img" aria-label="The integral at each offset s is repeated along the entire corresponding line."></canvas>
+          <span class="normal" aria-hidden="true">\(u_\theta\)</span>
+          <span class="tangent" aria-hidden="true">\(u_\theta^\perp\)</span>
+          <span class="offset" aria-hidden="true">\(s u_\theta\)</span>
+        </div>
       </div>
       <div>
-        <strong>Height Along the Line</strong>
+        <strong>Height Along the Line <span>\(f(s u_\theta + q u_\theta^\perp)\)</span></strong>
         <canvas class="profile" data-slice role="img" aria-label="Height of the original function as q increases along the black arrow."></canvas>
         <div class="axis-label">Along the Line, \(q\)</div>
         <div class="reading">Area \(= {}\)<span data-area></span></div>
       </div>
       <div>
-        <strong>Line Integral</strong>
+        <strong>Line Integral <span>\(P_\theta(s)\)</span></strong>
         <canvas class="profile" data-projection role="img" aria-label="The colored areas show the contributions of A, B and C at each offset. The dot marks the selected integral."></canvas>
         <div class="axis-label">Line Offset, \(s\)</div>
         <div class="reading">\(P_\theta(s) = {}\) <span data-integral></span></div>

@@ -500,7 +500,7 @@ The core idea behind Astra's construction is the same idea that enables CT scans
 In a CT scan, one recovers a 3D image from many 2D x-rays taken at different angles.
 Similarly, Astra decomposes the task of approximating the endpoint map---which varies in both $$x$$ and $$v$$---into the task of approximating many one-dimensional projections of the endpoint map.
 Now, why would it do this?
-Why not directly approximate the 2D function?
+Why not use a more direct approximation of the 2D function?
 
 That's what GPT-6 did, and it corresponds to the "triangular-grid interpolation" construction method in the table above.
 In this approach, Astra first approximates the endpoint map offline by dividing the input region $$[-2, 2]^2$$ into a grid of evenly spaced points, then for each grid point, it simulates the ODE forward to obtain the final state.
@@ -568,7 +568,7 @@ $$
 Then, for every $$s \in \mathbb{R}$$, compute the line integral
 
 $$
-P_\theta(s) = \int_{-\infty}^\infty F(s u_\theta + qu_\theta^\perp) dq.
+P_\theta(s) = \int_{-\infty}^\infty f(s u_\theta + qu_\theta^\perp) dq.
 $$
 
 The collection of line integrals over all $$\theta$$ is the Radon transform of $$f$$.
@@ -581,10 +581,27 @@ $$
 
 {% include line-integral.html %}
 
-One can then reconstruct the original function $$f$$ by integrating over all ridge functions:
+To develop some intuition for how we might reconstruct the original function from these projections, suppose that our original function consists of a single narrow peak, and that we don't know where that peak is located.
+
+Suppose we first compute the projection at $$\theta=0$$, corresponding to vertical line integrals. By looking at where the resulting one-dimensional function peaks, we can infer the $$x$$ coordinate of the original peak.
+However, we've lost all information about its $$y$$ coordinate.
+Similarly, if we compute the projection at $$\theta=\pi/2$$, we can infer the $$y$$ coordinate of the peak, but we've lost all information about its $$x$$ coordinate.
+Together, these two projections tell us exactly where the peak is!
+
+So one way to identify the location of the original peak is to add the two ridge functions together and see where the resulting function is largest.
+What happens if we introduce more projection angles?
+Each additional ridge function produces another stripe passing through the original peak.
+At the location of the peak, all of these stripes reinforce one another.
+Everywhere else, only a fraction of them do.
+
+{% include locating-a-peak.html %}
+
+This suggests a strategy for approximately reconstructing the original function.
+Take projections at many different angles, lift them into ridge functions, and sum them together.
+This operation is called *backprojection*:
 
 $$
-f(x, y) = \frac{1}{2\pi} \int_0^\pi R_\theta(x, y) d\theta.
+\tilde f(x,y)=\frac{1}{2\pi}\int_0^\pi R_\theta(x,y)\,d\theta.
 $$
 
 In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all ridge functions, so we approximate this integral.
@@ -597,11 +614,68 @@ f(x,y) & \approx \frac{1}{2\pi}\sum_{j=0}^{12} R_{\theta_j}(x, y) \frac{\pi}{13}
 \end{align*}
 $$
 
-But if we perform this sum naively, we see blurring artifacts, which is why there's a function we apply to the line integrals called *ramp filtering*.
+There's just one problem.
+If we look again at the case above where there is a single narrow peak, although we've correctly identified the location of the original peak, we've also assigned positive values to points surrounding it.
+Each stripe in a ridge function contributes brightness along its entire length, and those contributions don't disappear simply because we add more ridge functions with stripes at different angles.
+As a result, we recover a blurry version of the original function.
+
+How do we fix this?
+What we'd like is for each ridge function to make a large positive contribution wherever a peak actually exists, while also making negative contributions that cancel out the blur introduced by the other ridge functions.
+It turns out there's a mathematical operation we can apply to each one-dimensional projection independently that accomplishes exactly this.
+It's called the *ramp filter*.
+
+The effect of the ramp filter is to sharpen the peaks in our projections and introduce negative values around them, producing filtered projections $$g_\theta$$ from each original projection $$P_\theta$$.
+When we backproject these filtered projections, the negative contributions will cancel the unwanted positive contributions that previously caused the blur.
+Mathematically, we express the ramp filter as an integral that compares the current point to all other points, weighted by their proximity to the current point:
+
+$$
+g_\theta(s)=
+\frac{1}{\pi}
+\int_0^\infty
+\frac{
+2P_\theta(s)-P_\theta(s+t)-P_\theta(s-t)
+}{t^2}\,dt.
+$$
+
+The $$\frac{1}{\pi}$$ factor is a normalization constant that ensures the reconstructed function has the correct scale.
+The corresponding filtered ridge functions $$R_\theta^{\text{filtered}}(x, y)$$ are defined as
+
+$$
+R_\theta^{\text{filtered}}(x, y) = g_\theta\left(u_\theta^\top\left(\begin{pmatrix}x \\ y \end{pmatrix}\right)\right).
+$$
+
+{% include post-todo.html text="We should be consistent about whether we're using (x,v) or (x,y) as arguments and if we use the latter, make $$f$$ a distinct symbol from the $$f$$ we're using for the van der pol oscillator endpoint map. Also consider how the conceptual notation aligns with the notation we use to describe the MLP implementation." %}
+
+{% include ramp-filter-integral.html %}
+
+Remarkably, the cancellation introduced by ramp filtering is exact in the continuous case.
+We can therefore reconstruct our original function using
+
+$$
+f(x,y)=\frac{1}{2\pi}\int_0^\pi
+R_\theta^{\text{filtered}}(x, y)\,d\theta.
+$$
+
+This procedure is called *filtered backprojection*.
+In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all of these ridge functions, so Astra chose 13 equally spaced angles $$\theta_j = j\pi/13$$ for $$j=0,\ldots,12$$, yielding the Riemann sum
+
+$$
+\begin{aligned}
+f(x,y)
+&\approx \frac{1}{2\pi}\sum_{j=0}^{12}
+R_\theta^{\text{filtered}}(x, y)
+\frac{\pi}{13}\\
+&=\frac{1}{26}\sum_{j=0}^{12}
+R_\theta^{\text{filtered}}(x, y).
+\end{aligned}
+$$
 
 {% include ramp-filtering.html %}
 
-TODO DON'T FORGET ABOUT THE TAPER ASTRA APPLIED TO THE FUNCTION
+And now we're back to precisely the computational structure we wanted!
+All that remains is to approximate each of these 13 one-dimensional functions with a piecewise-linear function and translate those into ReLU weights.
+
+TODO DON'T FORGET ABOUT THE TAPER ASTRA APPLIED TO THE FUNCTION. THE GRID IT SAMPLES IS CIRCULAR RATHER THAN JUST BEING A SQUARE INPUT GRID, AND IT TAPERS AT THE EDGE BECAUSE SOMETHING SOMETHING BETTER FOR RADON TRANSFORM.
 
 
 **Fourier Ridge Decomposition.**
