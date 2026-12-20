@@ -1,0 +1,45 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/breakpoint-shift.css' | relative_url }}">
+<figure class="post-figure" id="breakpoint-shift" aria-labelledby="bs-title" markdown="0">
+  <strong id="bs-title">Approximating a Parabola With Two Segments</strong>
+  <noscript>Enable JavaScript to change the vertical shift and compare the squared errors.</noscript>
+  <div data-explorer hidden>
+    <div class="bs-legend">
+      <span class="bs-key">
+        <svg width="24" height="14" aria-hidden="true"><path d="M0 7H24" stroke="var(--bs-curve)" stroke-width="2.5"/></svg>
+        <span>Target Curve \(s^2\)</span>
+      </span>
+      <span class="bs-key">
+        <svg width="14" height="18" aria-hidden="true">
+          <path d="M7 3V14" stroke="var(--bs-muted)" stroke-dasharray="2 2"/>
+          <circle cx="7" cy="3" r="2.8" fill="var(--bs-curve)"/>
+          <circle cx="7" cy="14" r="3" fill="white" stroke="var(--bs-muted)" stroke-width="1.6"/>
+        </svg>
+        Gap at Knots
+      </span>
+    </div>
+    <div class="bs-columns">
+      <div class="bs-original">
+        <div class="bs-key"><span class="bs-line"></span>Interpolation</div>
+        <div class="bs-metric">MSE <span data-base></span></div>
+        <svg class="bs-chart" role="img" aria-label="Interpolation through the three points and its squared error"></svg>
+      </div>
+      <div class="bs-shifted">
+        <div class="bs-key"><span class="bs-line"></span>Shifted Fit</div>
+        <div class="bs-metric">MSE <span data-mse></span></div>
+        <svg class="bs-chart" role="img" aria-label="Shifted approximation and its squared error"></svg>
+      </div>
+    </div>
+    <div class="bs-control">
+      <div class="bs-row">
+        <label for="bs-shift">Downward Shift <span data-delta></span></label>
+        <span aria-live="polite" aria-atomic="true"><span data-gain></span> vs. Interpolation</span>
+      </div>
+      <input type="range" id="bs-shift" min="0" max="200" step="1" value="91" aria-label="Downward shift">
+      <div class="bs-scale" aria-hidden="true">
+        <span>0</span><span>\(1/6\) · Minimum MSE</span><span>\(1/3\)</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>The shaded regions show the squared error at each input. For inputs uniformly distributed on \([-1,1]\), shifting both segments down by \(1/6\) reduces the mean squared error by a factor of six, even though the approximation misses all three marked points.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/breakpoint-shift.js' | relative_url }}"></script>

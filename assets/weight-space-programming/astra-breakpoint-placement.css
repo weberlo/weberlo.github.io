@@ -1,0 +1,82 @@
+#astra-breakpoint-placement {
+  --ak-ink: #262e3a;
+  --ak-sub: #526176;
+  --ak-grid: #dce5ee;
+  --ak-axis: #95a6b9;
+  --ak-blue: #225e9d;
+  --ak-orange: #ad481e;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ak-ink);
+}
+#ak-title { font-size: 1.125rem; }
+#astra-breakpoint-placement p {
+  margin: 0.45em 0 0.8em;
+  color: var(--ak-sub);
+}
+#astra-breakpoint-placement :focus-visible { outline: 2px solid var(--ak-blue); outline-offset: 2px; }
+#astra-breakpoint-placement figcaption { margin-top: 1rem; font-size: 1em; }
+#ak-count {
+  display: block;
+  width: 100%;
+  height: 1.8rem;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--ak-blue);
+}
+#ak-number { font-weight: bold; color: var(--ak-blue); margin-left: 0.4em; }
+#astra-breakpoint-placement .ak-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+#astra-breakpoint-placement .ak-budget { margin: 15px 0 6px; }
+#astra-breakpoint-placement .ak-key {
+  display: flex;
+  gap: 6px 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 2px 0 14px;
+}
+#astra-breakpoint-placement .ak-key span { display: inline-flex; align-items: center; gap: 6px; }
+#astra-breakpoint-placement .ak-original { width: 23px; border-top: 2px dashed var(--ak-ink); }
+#astra-breakpoint-placement .ak-mark {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--ak-orange);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+#astra-breakpoint-placement .ak-mark.ak-round { border-radius: 50%; background: var(--ak-blue); }
+#astra-breakpoint-placement .ak-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+#astra-breakpoint-placement .ak-panel { min-width: 0; }
+#astra-breakpoint-placement .ak-plot {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: crosshair;
+}
+#astra-breakpoint-placement .ak-plot text { font-family: inherit; font-size: 12px; }
+#astra-breakpoint-placement .ak-heading { font-weight: bold; }
+#astra-breakpoint-placement .ak-mse,
+#astra-breakpoint-placement .ak-detail { color: var(--ak-sub); }
+#astra-breakpoint-placement .ak-mse output { color: var(--ak-ink); }
+#astra-breakpoint-placement .ak-footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid #dce3eb; }
+#ak-gain { font-weight: bold; color: var(--ak-blue); }
+@container (max-width: 588px) {
+  #astra-breakpoint-placement .ak-pair { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (pointer: coarse) {
+  #ak-count { height: 44px; }
+}

@@ -1,0 +1,27 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/relu-breakpoint-builder.css' | relative_url }}">
+<figure id="relu-breakpoint-builder" class="post-figure" aria-labelledby="rbb-title" markdown="0">
+  <strong id="rbb-title">One Breakpoint per ReLU</strong>
+  <noscript>Enable JavaScript to add or remove ReLU neurons.</noscript>
+  <div data-explorer hidden>
+    <p>Remove the first neuron to see the line \(2s\). Add neurons one at a time and watch which part of the line changes.</p>
+    <div class="rbb-nav">
+      <button type="button" id="rbb-minus" aria-label="Remove the last neuron">− Remove<span class="rbb-long"> Neuron</span></button>
+      <span><span id="rbb-number">1</span> of 4<span class="rbb-long"> Neurons</span></span>
+      <button type="button" id="rbb-plus" aria-label="Add the next neuron">+ Add<span class="rbb-long"> Neuron</span></button>
+    </div>
+    <div class="rbb-keys">
+      <span><i class="rbb-key"></i><span id="rbb-current">Current Output</span></span>
+      <span id="rbb-prior-key"><i class="rbb-key rbb-old"></i>Previous Output</span>
+      <span id="rbb-delta-key"><i class="rbb-delta"></i>Newest Neuron’s Contribution</span>
+    </div>
+    <svg id="rbb-chart" role="img" aria-label="Change in slope after adding a ReLU neuron"></svg>
+    <div class="rbb-readings" aria-live="polite" aria-atomic="true">
+      <div><div class="rbb-name">New Breakpoint</div><output id="rbb-at">1</output></div>
+      <div><div class="rbb-name">Bias</div><output id="rbb-bias">−1</output></div>
+      <div><div class="rbb-name">Output Weight</div><output id="rbb-weight">−3</output></div>
+      <div><div class="rbb-name">Slope</div><output id="rbb-slope">+2 → −1</output></div>
+    </div>
+  </div>
+  <figcaption>The dashed line shows the previous output. The vertical gap between the curves is the newest neuron’s contribution. Its bias determines where the slope changes, and its output weight determines how much the slope changes.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/relu-breakpoint-builder.js' | relative_url }}"></script>

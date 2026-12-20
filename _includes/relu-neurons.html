@@ -1,0 +1,62 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/relu-neurons.css' | relative_url }}">
+<figure id="relu-neurons" class="post-figure" aria-labelledby="rn-title" markdown="0">
+  <strong id="rn-title">Adding Two ReLU Neurons</strong>
+  <noscript>Enable JavaScript to adjust the biases and outgoing weights.</noscript>
+  <div data-explorer hidden>
+    <div class="rn-toolbar">
+      <span>Input <i>s</i> = <span data-input>2.10</span></span>
+      <label>Y-Axis Range
+        <select data-limit>
+          <option value="2">±2</option>
+          <option value="4">±4</option>
+          <option value="8" selected>±8</option>
+          <option value="12">±12</option>
+          <option value="24">±24</option>
+          <option value="42">±42 (Full)</option>
+        </select>
+      </label>
+    </div>
+    <div class="rn-panels">
+      <div class="rn-one">
+        <div class="rn-row rn-heading"><span>Neuron 1</span><span data-reading></span></div>
+        <svg class="rn-plot" role="img" aria-label="Neuron 1 contribution"></svg>
+      </div>
+      <div class="rn-two">
+        <div class="rn-row rn-heading"><span>Neuron 2</span><span data-reading></span></div>
+        <svg class="rn-plot" role="img" aria-label="Neuron 2 contribution"></svg>
+      </div>
+      <div>
+        <div class="rn-row rn-heading"><span>Sum</span><span data-reading></span></div>
+        <svg class="rn-plot" role="img" aria-label="Sum of both contributions"></svg>
+      </div>
+      <div class="rn-controls rn-one" role="group" aria-label="Neuron 1">
+        <div class="rn-heading"><span>Neuron 1</span></div>
+        <div>
+          <div class="rn-row"><label for="rn-b1">Bias</label><output for="rn-b1">0.00</output></div>
+          <input id="rn-b1" type="range" min="-3" max="3" step="0.05" value="0" aria-label="Neuron 1 bias">
+        </div>
+        <div>
+          <div class="rn-row"><label for="rn-w1">Outgoing Weight</label><output for="rn-w1">1.50</output></div>
+          <input id="rn-w1" type="range" min="-3" max="3" step="0.05" value="1.5" aria-label="Neuron 1 outgoing weight">
+        </div>
+      </div>
+      <div class="rn-controls rn-two" role="group" aria-label="Neuron 2">
+        <div class="rn-heading"><span>Neuron 2</span></div>
+        <div>
+          <div class="rn-row"><label for="rn-b2">Bias</label><output for="rn-b2">−1.35</output></div>
+          <input id="rn-b2" type="range" min="-3" max="3" step="0.05" value="-1.35" aria-label="Neuron 2 bias">
+        </div>
+        <div>
+          <div class="rn-row"><label for="rn-w2">Outgoing Weight</label><output for="rn-w2">−1.30</output></div>
+          <input id="rn-w2" type="range" min="-3" max="3" step="0.05" value="-1.3" aria-label="Neuron 2 outgoing weight">
+        </div>
+      </div>
+      <div class="rn-slopes">
+        <div class="rn-row"><span>Input Interval</span><span>Sum Slope</span></div>
+        <div data-intervals></div>
+      </div>
+    </div>
+  </div>
+  <figcaption>Each neuron contributes \(w\max(0,s+b)\). Adjust the bias \(b\) to move the breakpoint or the outgoing weight \(w\) to change the slope after it. Hover over or tap any plot to compare all three values at the same input.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/relu-neurons.js' | relative_url }}"></script>

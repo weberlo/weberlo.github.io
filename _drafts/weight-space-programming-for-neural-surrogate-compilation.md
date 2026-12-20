@@ -105,8 +105,6 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
 
 {% include table-ranges.html %}
 
-{% include post-todo.html text="Include layer width in table" %}
-
 <figure class="post-figure" id="small-model-fastest-ciq-comparison">
   <div class="post-table" markdown="0">
     <table aria-labelledby="small-model-fastest-ciq-comparison-caption">
@@ -114,6 +112,7 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
         <tr>
           <th scope="col">Model</th>
           <th scope="col">Hidden Layers</th>
+          <th scope="col">Layer Width</th>
           <th scope="col">Allocated Parameters</th>
           <th scope="col">Test MSE</th>
           <th scope="col">Inference Latency (µs)</th>
@@ -123,6 +122,7 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
         <tr>
           <th scope="row">GPT-6 Astra</th>
           <td><button class="table-mean" type="button">260</button><span class="table-range">1–1.2k</span></td>
+          <td><button class="table-mean" type="button">1.7k</button><span class="table-range">6.0–17k</span></td>
           <td><button class="table-mean" type="button">54k</button><span class="table-range">28k–86k</span></td>
           <td><button class="table-mean" type="button">\(38 \times 10^{-6}\)</button><span class="table-range">\((4.2\text{–}450) \times 10^{-6}\)</span></td>
           <td><button class="table-mean" type="button">16</button><span class="table-range">6.1–36</span></td>
@@ -130,6 +130,7 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
         <tr>
           <th scope="row">GPT-6.2 Astra</th>
           <td>1</td>
+          <td><button class="table-mean" type="button">530</button><span class="table-range">310–930</span></td>
           <td><button class="table-mean" type="button">2.7k</button><span class="table-range">1.5k–4.7k</span></td>
           <td><button class="table-mean" type="button">\(5.9 \times 10^{-6}\)</button><span class="table-range">\((2.1\text{–}9.7) \times 10^{-6}\)</span></td>
           <td><button class="table-mean" type="button">1.9</button><span class="table-range">1.4–2.6</span></td>
@@ -137,12 +138,14 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
         <tr>
           <th scope="row">GPT-6.3 Astra</th>
           <td><button class="table-mean" type="button">9.3</button><span class="table-range">1–75</span></td>
+          <td><button class="table-mean" type="button">300</button><span class="table-range">11–580</span></td>
           <td><button class="table-mean" type="button">2.0k</button><span class="table-range">960–5.0k</span></td>
           <td><button class="table-mean" type="button">\(8.1 \times 10^{-6}\)</button><span class="table-range">\((5.4\text{–}9.9) \times 10^{-6}\)</span></td>
           <td><button class="table-mean" type="button">1.7</button><span class="table-range">1.3–2.4</span></td>
         </tr>
         <tr>
           <th scope="row">Accuracy-matched RK4</th>
+          <td>—</td>
           <td>—</td>
           <td>—</td>
           <td><button class="table-mean" type="button">\(3.9 \times 10^{-6}\)</button><span class="table-range">\((2.0\text{–}6.6) \times 10^{-6}\)</span></td>
@@ -152,13 +155,14 @@ The results are that GPT-6 Astra satisfied the accuracy constraint in all but on
           <th scope="row">Original program</th>
           <td>—</td>
           <td>—</td>
+          <td>—</td>
           <td>0</td>
           <td>12</td>
         </tr>
       </tbody>
     </table>
   </div>
-<figcaption id="small-model-fastest-ciq-comparison-caption">Cells show means. Hover over, tap, or focus an underlined value to see its minimum and maximum.</figcaption>
+<figcaption id="small-model-fastest-ciq-comparison-caption">Cells show means. For layer width, we average the number of neurons across each network’s hidden layers, then average across networks. Hover over, tap, or focus an underlined value to see its minimum and maximum.</figcaption>
 </figure>
 
 In both the number of parameters and the inference latency, there's a clear downward trend as we progress through versions of Astra.
@@ -250,7 +254,8 @@ We said our goal wasn't to achieve speedups over the original program, but the n
 ## What About Standard Training?
 
 A point of comparison to agentic compilation is gradient-based training.
-We swept over 24 MLP architectures for the fastest MLP that achieves $$\leq 10^{-5}$$ test MSE through gradient-based training, and we arrived at an architecture that had 3 hidden layers of width 64 (more details in [Appendix B](#appendix-b)).
+Before observing the architectures Astra produced, we swept over 24 MLP architectures with the number of hidden layers varying over $$\{1, 2, 3, 4\}$$ and the hidden width varying over $$\{8, 16, 32, 64, 128, 256\}$$.
+We selected the fastest MLP in this grid that achieves $$\leq 10^{-5}$$ test MSE through gradient-based training, and we arrived at an architecture that had 3 hidden layers of width 64 (more details in [Appendix B](#appendix-b)).
 
 <figure class="post-figure" id="small-model-trained-mlp">
   <div class="post-table" markdown="0">
@@ -278,7 +283,31 @@ We swept over 24 MLP architectures for the fastest MLP that achieves $$\leq 10^{
 <!-- <figcaption id="small-model-trained-mlp-caption">Means and ranges across 15 trained networks, with three seeds at each of five values of \(\mu\). We timed them in the same batch as the Astra networks and both solvers.</figcaption> -->
 </figure>
 
-So in this setting, gradient-based training produces slower networks than the best networks produced by agentic compilation.
+So in this setting, gradient-based training produces slower networks than the best networks produced by agentic compilation ($$2.3 \mu$$s vs. $$1.7\mu$$s).
+In the architecture search above though, there's a network very similar to the architecture Astra found; it has one hidden layer and a hidden width of 256.
+We didn't choose it because it didn't meet the accuracy target when we used standard training, but we used a fixed learning rate in the architecture search above.
+What if we target the architecture Astra produced but sweep over learning rates?
+When we did this, gradient-based training achieved lower loss than the Astra construction on the same architecture.
+Moreover, we can even use the weights Astra constructs as an initialization that we then finetune with gradient-based training!
+
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
+
+{% include post-todo.html text="Make sure there's an appendix with all of the methodological details." %}
+
+
+
+
+TODO USE THIS PARAGRAPH ONCE WE HAVE THE RESULTS WHERE WE USE STANDARD TRAINING ON THE ARCHITECTURE THAT ASTRA PRODUCED
+A practical takeaway from these results is that, even if standard training produces more efficient networks than Astra, architecture search can be significantly more expensive than Astra.
+Astra can potentially serve to provide an upper bound on the architecture size you need to search.
+
 Out of curiosity, we can still ask: what happens if we tell Astra to target the architecture above?
 So we asked it to minimize MSE using exactly three hidden layers of width 64.
 
@@ -491,17 +520,18 @@ The other six networks compile an ODE solver into weights to advance the oscilla
 <figcaption>The first three rows approximate the endpoint map directly. For the two ridge methods, we distinguish how Astra computed the one-dimensional functions that make up the map.</figcaption>
 </figure>
 
-The Fourier/Radon ridge decomposition approach produced the fastest networks, so that's the construction we'll focus on.
-Though Fourier ridge decomposition produces the fastest network, we'll describe Radon ridge decomposition for simplicity.
+The Radon ridge decomposition approach produced one of the fastest networks, so that's the construction we'll focus on.
+<!-- Though Fourier ridge decomposition produces the fastest network, we'll describe Radon ridge decomposition for simplicity. -->
 
 #### Radon Ridge Decomposition
 
-The core idea behind Astra's construction is the same idea that enables CT scans: the [Radon transform](https://en.wikipedia.org/wiki/Radon_transform).
+The core idea behind GPT-6.3 Astra's construction is the same idea that enables CT scans: the [Radon transform](https://en.wikipedia.org/wiki/Radon_transform).
 In a CT scan, one recovers a 3D image from many 2D x-rays taken at different angles.
 Similarly, Astra decomposes the task of approximating the endpoint map---which varies in both $$x$$ and $$v$$---into the task of approximating many one-dimensional projections of the endpoint map.
 Now, why would it do this?
 Why not use a more direct approximation of the 2D function?
 
+**An Uninspired Approach.**
 That's what GPT-6 did, and it corresponds to the "triangular-grid interpolation" construction method in the table above.
 In this approach, Astra first approximates the endpoint map offline by dividing the input region $$[-2, 2]^2$$ into a grid of evenly spaced points, then for each grid point, it simulates the ODE forward to obtain the final state.
 Now, say you want to know the final state for an initial condition $$(x, v)$$ that is between grid points.
@@ -509,12 +539,13 @@ First, you split each square in the grid along a diagonal, so you now have trian
 Whichever triangle $$(x,v)$$ lands in, you interpolate the output values at its three vertices using the barycentric coordinates of $$(x,v)$$.
 One way of conceptualizing this interpolation operation is to first suppose that each vertex has an associated [hat function](https://cseweb.ucsd.edu/~alchern/teaching/cse270_wi24/5-1FiniteElementExteriorCalculus.pdf#page=5), which evaluates to one at that vertex's coordinates and falls linearly to zero at its neighbors.
 If we just evaluate those hat functions at $$(x,v)$$ and sum up the results, then it's equivalent to interpolating with barycentric coordinates.
-To implement this approach in weights, Astra uses two hidden layers to evaluate these hat functions, then the final layer computes the weighted sum of the endpoint values, to give the interpolated output value (see Appendix SDLFJKKDLSFJSL for the construction).
+To implement this approach in weights, Astra uses two hidden layers to evaluate these hat functions, then the final layer computes the weighted sum of the endpoint map's values, to give the interpolated output value.
 
 {% include post-todo.html text="Create appendix for triangular grid interpolation." %}
 
+**Aligning With The Natural Computation Structure.**
 This approach works, but there are a few problems: (1) creating a hat function for each grid point uses a lot of neurons, which increases network width, and (2) evaluating these hat functions seems to require two hidden layers; we want a single hidden layer.
-This is where GPT-6.2 and 6.3 Astra got clever.
+GPT-6.2 and 6.3 Astra achieved this goal by working backwards from the computation structure of a ReLU MLP.
 For simplicity, suppose we're only computing the final position and ignoring the velocity.
 Look at the computation that a ReLU MLP with a single hidden layer performs to compute the final position:
 
@@ -549,9 +580,10 @@ $$
 So Astra reasoned that if it can mathematically decompose the endpoint map into a sum of one-dimensional functions along different directions, then it immediately knows how to express that decomposition as a neural network.
 And because every neuron operates directly on the original input, the entire construction fits into one hidden layer.
 
+**The Radon Transform.**
 Now let's take a closer look at the Radon transform to see why it fits so cleanly into this computation structure.
-The Radon transform consists of first computing many line integrals over the original function.
-To compute a line integral, one chooses an angle $$\theta \in [0, \pi)$$, which determines two perpendicular unit vectors
+The Radon transform consists of first computing many one-dimensional projections of the original function.
+To compute a projection $$P_\theta$$, we choose an angle $$\theta \in [0, \pi)$$ that determines two perpendicular unit vectors
 
 $$
   u_\theta = \begin{pmatrix}
@@ -565,15 +597,17 @@ $$
   \end{pmatrix}.
 $$
 
-Then, for every $$s \in \mathbb{R}$$, compute the line integral
+Then, for every $$s \in \mathbb{R}$$, the value of $$P_\theta$$ at $$s$$ is given by the line integral
 
 $$
 P_\theta(s) = \int_{-\infty}^\infty f(s u_\theta + qu_\theta^\perp) dq.
 $$
 
-The collection of line integrals over all $$\theta$$ is the Radon transform of $$f$$.
+<!-- The collection of line integrals over all $$\theta$$ is the Radon transform of $$f$$. -->
+The collection of projections $$P_\theta$$ over all $$\theta \in [0,\pi)$$ is the Radon transform of $$f$$.
 Each $$P_\theta(s)$$ is a one-dimensional function.
-To use these line integrals to reconstruct $$f$$, we first lift each $$P_\theta(s)$$ to a two-dimensional *ridge function* $$R_\theta(x, y)$$, where we assign the same value to every input perpendicular to the line $$s$$ that we projected onto:
+To use these line integrals to reconstruct $$f$$, we first lift each $$P_\theta(s)$$ to a two-dimensional *ridge function* $$R_\theta(x, y)$$, where we assign the same value to every input whose projection onto $$u_\theta$$ is $$s$$:
+<!-- every input perpendicular to the line $$s$$ that we projected onto: -->
 
 $$
 R_\theta(x, y) = P_\theta\left(u_\theta^\top \begin{pmatrix} x \\ y \end{pmatrix} \right).
@@ -614,6 +648,7 @@ f(x,y) & \approx \frac{1}{2\pi}\sum_{j=0}^{12} R_{\theta_j}(x, y) \frac{\pi}{13}
 \end{align*}
 $$
 
+**Ramp Filtering.**
 There's just one problem.
 If we look again at the case above where there is a single narrow peak, although we've correctly identified the location of the original peak, we've also assigned positive values to points surrounding it.
 Each stripe in a ridge function contributes brightness along its entire length, and those contributions don't disappear simply because we add more ridge functions with stripes at different angles.
@@ -641,7 +676,7 @@ The $$\frac{1}{\pi}$$ factor is a normalization constant that ensures the recons
 The corresponding filtered ridge functions $$R_\theta^{\text{filtered}}(x, y)$$ are defined as
 
 $$
-R_\theta^{\text{filtered}}(x, y) = g_\theta\left(u_\theta^\top\left(\begin{pmatrix}x \\ y \end{pmatrix}\right)\right).
+R_\theta^{\text{filtered}}(x, y) = g_\theta\left(u_\theta^\top\begin{pmatrix}x \\ y \end{pmatrix}\right).
 $$
 
 {% include post-todo.html text="We should be consistent about whether we're using (x,v) or (x,y) as arguments and if we use the latter, make $$f$$ a distinct symbol from the $$f$$ we're using for the van der pol oscillator endpoint map. Also consider how the conceptual notation aligns with the notation we use to describe the MLP implementation." %}
@@ -675,11 +710,131 @@ $$
 And now we're back to precisely the computational structure we wanted!
 All that remains is to approximate each of these 13 one-dimensional functions with a piecewise-linear function and translate those into ReLU weights.
 
-TODO DON'T FORGET ABOUT THE TAPER ASTRA APPLIED TO THE FUNCTION. THE GRID IT SAMPLES IS CIRCULAR RATHER THAN JUST BEING A SQUARE INPUT GRID, AND IT TAPERS AT THE EDGE BECAUSE SOMETHING SOMETHING BETTER FOR RADON TRANSFORM.
+<!-- #### From Filtered Projections to Neural Network Weights -->
 
+**Smoothing The Line Integral Domain.**
+Let's return to our original problem of approximating the endpoint map of the Van der Pol oscillator.
+First, there's a small practical detail we need to address.
+Our definition of the Radon transform involves taking line integrals over an infinite domain.
+How are we supposed to do that?
 
-**Fourier Ridge Decomposition.**
-The difference between Fourier ridge decomposition and Radon ridge decomposition is SDLFJKSDKLFJDSLKFJDSKLSJFKLSDJKLFSJLKDFJ
+One solution is to simply define the endpoint map to be zero everywhere outside the square $$[-2,2]^2$$.
+Unfortunately, this introduces discontinuities along the boundary of the square. Recall that the ramp filter compares neighboring values and weights their differences by the inverse square of their distance. At a discontinuity, two arbitrarily close points can have substantially different values, causing the filtered projection to grow arbitrarily large near the discontinuity. Since we ultimately want to approximate these filtered projections with as few piecewise-linear segments as possible, we'd like to avoid introducing such features.
+
+Instead, Astra extends the endpoint map beyond the square and smoothly tapers it to zero.
+Specifically, it multiplies the endpoint map by a radially symmetric function that is one within a radius of $$2.85$$ and falls smoothly to zero at a radius of $$4$$.
+Since the corners of our square lie at a distance of $$2\sqrt{2}\approx2.83$$ from the origin, this modification leaves the endpoint map unchanged throughout the region we care about.
+
+Astra then numerically computes the line integrals and applies the ramp filter for each of its 13 chosen angles.
+At this point, Astra has 13 one-dimensional functions, each represented by a collection of sampled values.
+
+<!-- **Where should we put the neurons?** -->
+**Piecewise-Linear Approximation With Neurons.**
+A single ReLU neuron implements a piecewise-linear function with two linear segments; we can change the slope of that function by changing its outgoing weight, and we can change the point where the function activates by changing the neuron's bias.
+By adding the results of many ReLU neurons, one can implement piecewise-linear functions with an arbitrary number of segments.
+So we can approximate these 13 one-dimensional functions using collections of neurons that implement piecewise-linear functions.
+
+{% include relu-neurons.html %}
+
+Try changing the outgoing weight of neuron 1 in the visualization above. Notice that this changes the slope of both segments to the right of its breakpoint. Now try changing the outgoing weight of neuron 2. This changes the slope of only the last segment.
+Why the difference? Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. The slope of any particular segment is therefore the sum of the outgoing weights of all neurons active on that segment.
+
+More generally, suppose our piecewise-linear approximation has breakpoints $$r_1,\ldots,r_n$$ and successive slopes $$m_0,\ldots,m_n$$.
+We can express it exactly as
+
+$$
+\hat g_\theta(s)
+=
+b+m_0s+
+\sum_{i=1}^n
+(m_i-m_{i-1})\operatorname{ReLU}(s-r_i).
+$$
+
+Here, $$b$$ and $$m_0$$ are the intercept and slope of the first linear segment. We'll come back to how Astra implements this initial linear segment shortly.
+<!-- where we implement the initial slope $$m_0s$$ using the identity $$s = \operatorname{ReLU}(s) - \operatorname{ReLU}(-s)$$. -->
+Substituting $$s=x\cos\theta+v\sin\theta$$, we obtain a recipe for constructing each hidden neuron in the piecewise-linear approximation of the ramp-filtered line integral for angle $$\theta_j$$, where $$j \in \{0, \ldots, 12\}$$.
+
+<div class="post-table" markdown="1">
+
+| Parameter | Value |
+|---|---|
+| Incoming weight from $$x$$ | $$\cos\theta$$ |
+| Incoming weight from $$v$$ | $$\sin\theta$$ |
+| Bias | $$-r_i$$ |
+| Outgoing weight | $$m_i-m_{i-1}$$ |
+
+</div>
+
+Here we've absorbed the factor of $$1/26$$ from our reconstruction formula into the piecewise-linear functions.
+
+**Efficient Piecewise-Linear Approximation.**
+But how do we allocate neurons towards this piecewise-linear approximation?
+The simplest approach would be to choose a collection of evenly spaced points along the function and connect adjacent points with straight lines.
+But recall that we're trying to construct the fastest possible network.
+Every additional breakpoint in our piecewise-linear approximation costs us another neuron.
+Can we be more judicious about where we place them?
+
+Astra makes two observations:
+
+- In regions where the function is nearly linear, we can get away with relatively few breakpoints. In regions where the function bends sharply, we need more.
+- Some values of $$s$$ occur more frequently than others when we sample inputs uniformly from our original square. We should allocate more breakpoints to regions that we're more likely to visit.
+
+Combining these two observations, Astra derives the following expression for the density of breakpoints along each filtered projection:
+
+$$
+\rho_\theta(s)\propto
+\left(
+p_\theta(s)|g_\theta''(s)|^2
+\right)^{1/5},
+$$
+
+where $$p_\theta(s)$$ is the probability density of the projected input $$s$$, and $$g_\theta''(s)$$ measures how rapidly the slope of the filtered projection is changing.
+
+{% include astra-breakpoint-placement.html %}
+
+But what about those initial linear terms we put aside earlier?
+Recall that $$s=x\cos\theta+v\sin\theta$$, so each initial linear term $$m_0s$$ is itself a linear function of $$x$$ and $$v$$.
+Adding together the initial linear terms from all 13 directions, we obtain a single linear function of the form
+
+$$
+Ax+Bv.
+$$
+
+How many ReLU neurons do we need to implement this function?
+Since $$x,v\in[-2,2]$$, we can exploit the identities
+
+$$
+\operatorname{ReLU}(x+2)=x+2,\qquad
+\operatorname{ReLU}(v+2)=v+2.
+$$
+
+So Astra implements all 13 initial linear terms using just two additional neurons, absorbing the unwanted constant $$2A+2B$$ into the output bias.
+
+What about final velocity? So far, we've been considering only the problem of approximating final position. But recall that we also want our network to predict final velocity. Can we reuse the same neurons for both?
+We can! Each hidden neuron introduces a breakpoint whose location is determined entirely by its incoming weights and bias. By giving each neuron two outgoing weights, we can independently specify how much the slope of each function changes at that breakpoint.
+This does mean we need to consider both functions when deciding where to place our breakpoints. Astra accomplishes this by replacing the squared second derivative in the expression above with the sum of the squared second derivatives of the two functions:
+
+$$
+|g_{\theta,x}''(s)|^2+|g_{\theta,v}''(s)|^2.
+$$
+
+Astra makes one further refinement to improve the error of the piecewise-linear approximation.
+Naively, for each chosen breakpoint, it seems we would want to exactly match the target function's value at that point.
+But, for example, if you connect two points on a convex curve with a straight line, the line consistently overestimates the function between those points.
+The opposite happens on a concave curve.
+To compensate for this effect, Astra slightly adjusts the function values at the breakpoints based on the local curvature before computing the slopes of the linear segments.
+
+{% include breakpoint-shift.html %}
+
+**Bringing It All Together.**
+For each of the 13 directions, Astra chooses breakpoints, adjusts the function values at those breakpoints to account for curvature, and computes the resulting changes in slope. Each breakpoint becomes a hidden neuron, with two outgoing weights encoding the changes in slope for final position and velocity.
+Across all 13 directions, this gives us 218 hidden neurons. Adding the two neurons that implement the initial linear terms brings us to 220.
+The result is a neural network with **one hidden layer, 220 neurons, and 1,102 parameters** that achieves a test MSE of $$8.5\times10^{-6}$$.
+At inference time, there's no numerical integration, no Radon transform, and no ramp filtering.
+All of that work has already been done and encoded in the weights of the network.
+
+<!-- **Fourier Ridge Decomposition.**
+The difference between Fourier ridge decomposition and Radon ridge decomposition is SDLFJKSDKLFJDSLKFJDSKLSJFKLSDJKLFSJLKDFJ -->
 
 <!-- Astra divided the square into a $$N \times N$$ grid of points and split each grid square along a diagonal.
 To predict an endpoint inside a triangle, we can take a weighted average of the values at its three corners.

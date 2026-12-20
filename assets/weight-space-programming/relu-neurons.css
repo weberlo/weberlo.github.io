@@ -1,0 +1,88 @@
+#relu-neurons {
+  --rn-ink: #262e3a;
+  --rn-muted: #526176;
+  --rn-grid: #dce5ee;
+  --rn-axis: #95a6b9;
+  --rn-first: #225e9d;
+  --rn-second: #ad481e;
+  --rn-series: var(--rn-ink);
+  container-type: inline-size;
+  background: white;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  color: var(--rn-ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+#rn-title { font-size: 1.125rem; }
+#relu-neurons figcaption { margin-top: 1rem; font-size: 1em; }
+#relu-neurons .rn-one { --rn-series: var(--rn-first); }
+#relu-neurons .rn-two { --rn-series: var(--rn-second); }
+#relu-neurons .rn-toolbar,
+#relu-neurons .rn-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+#relu-neurons .rn-toolbar {
+  margin: 10px 0 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#relu-neurons [data-input] { display: inline-block; min-width: 5.5ch; }
+#relu-neurons select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #bfccdb;
+  border-radius: 0.4rem;
+  padding: 0.2em 0.4em;
+  cursor: pointer;
+}
+#relu-neurons :focus-visible { outline: 2px solid var(--rn-first); outline-offset: 2px; }
+#relu-neurons .rn-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 19px;
+}
+#relu-neurons .rn-heading { font-weight: bold; }
+#relu-neurons .rn-heading span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  margin: 0 6px 4px 0;
+  border-top: 3px solid var(--rn-series);
+}
+#relu-neurons .rn-plot { display: block; width: 100%; cursor: crosshair; touch-action: pan-y; }
+#relu-neurons .rn-plot text { font-family: inherit; font-size: 12px; }
+#relu-neurons .rn-controls { display: grid; gap: 8px; align-content: start; }
+#relu-neurons .rn-controls .rn-heading { display: none; }
+#relu-neurons .rn-controls input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: 24px;
+  accent-color: var(--rn-series);
+  cursor: pointer;
+}
+#relu-neurons .rn-controls output { color: var(--rn-series); font-weight: bold; }
+#relu-neurons [data-intervals] { color: var(--rn-muted); }
+#relu-neurons [data-intervals] .rn-row { margin-top: 6px; }
+#relu-neurons [data-intervals] span:last-child { color: var(--rn-ink); }
+
+@container (max-width: 610px) {
+  #relu-neurons .rn-panels { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #relu-neurons .rn-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+  #relu-neurons .rn-controls .rn-heading { display: block; grid-column: 1 / -1; }
+  #relu-neurons .rn-slopes { display: none; }
+}
+@container (max-width: 370px) {
+  #relu-neurons .rn-controls .rn-row { flex-direction: column; gap: 0; }
+}
+@media (pointer: coarse) {
+  #relu-neurons .rn-controls input, #relu-neurons select { min-height: 44px; }
+}

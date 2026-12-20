@@ -1,0 +1,70 @@
+#relu-breakpoint-builder {
+  --rbb-ink: #262e3a;
+  --rbb-sub: #526176;
+  --rbb-grid: #dce5ee;
+  --rbb-axis: #95a6b9;
+  --rbb-blue: #225e9d;
+  --rbb-orange: #ad481e;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  background: white;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--rbb-ink);
+}
+#rbb-title { font-size: 1.125rem; }
+#relu-breakpoint-builder p {
+  margin: 0.45em 0 0.8em;
+  color: var(--rbb-sub);
+}
+#relu-breakpoint-builder :focus-visible { outline: 2px solid var(--rbb-blue); outline-offset: 2px; }
+#relu-breakpoint-builder figcaption { margin-top: 1rem; font-size: 1em; }
+#relu-breakpoint-builder .rbb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 16px 0 14px;
+}
+#relu-breakpoint-builder button {
+  min-width: 5rem;
+  min-height: 2.1rem;
+  border: 1px solid #bfccdb;
+  border-radius: 0.4rem;
+  background: white;
+  padding: 0.25em 0.75em;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#relu-breakpoint-builder button:enabled:hover { background: #eff5fb; }
+#relu-breakpoint-builder button:disabled { opacity: 0.45; cursor: default; }
+#relu-breakpoint-builder .rbb-keys { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 17px; margin-bottom: 4px; }
+#relu-breakpoint-builder .rbb-keys span { display: inline-flex; align-items: center; gap: 6px; }
+#relu-breakpoint-builder .rbb-key { display: inline-block; width: 21px; border-top: 2.5px solid var(--rbb-blue); }
+#relu-breakpoint-builder .rbb-old { border-top: 2px dashed var(--rbb-sub); }
+#relu-breakpoint-builder .rbb-delta { display: inline-block; width: 17px; height: 10px; background: rgb(173 72 30 / 25%); }
+#rbb-chart { display: block; width: 100%; overflow: visible; }
+#rbb-chart text { font-family: inherit; font-size: 12px; }
+#relu-breakpoint-builder .rbb-readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 6px;
+  padding-top: 12px;
+  border-top: 1px solid #dce3eb;
+  text-align: center;
+}
+#relu-breakpoint-builder .rbb-name { color: var(--rbb-sub); }
+#relu-breakpoint-builder .rbb-readings output { display: block; margin-top: 3px; font-weight: bold; }
+#rbb-weight { color: var(--rbb-orange); }
+#rbb-slope { color: var(--rbb-blue); }
+@container (max-width: 450px) {
+  #relu-breakpoint-builder .rbb-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #relu-breakpoint-builder .rbb-long { display: none; }
+}
+@media (pointer: coarse) {
+  #relu-breakpoint-builder button { min-height: 44px; }
+}

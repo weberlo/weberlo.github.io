@@ -1,0 +1,41 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/astra-breakpoint-placement.css' | relative_url }}">
+<figure id="astra-breakpoint-placement" class="post-figure" aria-labelledby="ak-title" markdown="0">
+  <strong id="ak-title">Breakpoint Placement on a Filtered Projection</strong>
+  <noscript>Enable JavaScript to compare uniform and adaptive breakpoint placement.</noscript>
+  <div data-explorer hidden>
+    <p>Move the slider to change the number of breakpoints on both curves. At 18, the adaptive curve uses the breakpoints and values GPT-6.3 Astra chose for this projection.</p>
+    <div class="ak-budget">
+      <div class="ak-row">
+        <label for="ak-count">Breakpoints per Curve <output id="ak-number" for="ak-count">8</output></label>
+        <span class="ak-detail">Astra Used 18</span>
+      </div>
+      <input id="ak-count" type="range" min="4" max="18" step="2" value="8">
+    </div>
+    <div class="ak-key">
+      <span><i class="ak-original"></i>Filtered Projection</span>
+      <span><svg width="27" height="12" aria-hidden="true"><path d="M0 6H27" stroke="var(--ak-sub)" stroke-width="2"/><circle cx="13.5" cy="6" r="4" fill="var(--ak-sub)"/></svg>Piecewise-Linear Approximation</span>
+    </div>
+    <div class="ak-pair">
+      <div class="ak-panel">
+        <div class="ak-row">
+          <span class="ak-heading"><i class="ak-mark"></i>Uniform</span>
+          <span class="ak-mse">Weighted MSE &nbsp;<output id="ak-u-mse"></output></span>
+        </div>
+        <svg id="ak-u" class="ak-plot" role="img" aria-label="Uniform breakpoints and absolute approximation error"></svg>
+      </div>
+      <div class="ak-panel">
+        <div class="ak-row">
+          <span class="ak-heading"><i class="ak-mark ak-round"></i>Adaptive</span>
+          <span class="ak-mse">Weighted MSE &nbsp;<output id="ak-a-mse"></output></span>
+        </div>
+        <svg id="ak-a" class="ak-plot" role="img" aria-label="Adaptive breakpoints and absolute approximation error"></svg>
+      </div>
+    </div>
+    <div class="ak-row ak-footer">
+      <span id="ak-gain" aria-live="polite"></span>
+      <span id="ak-detail" class="ak-detail"></span>
+    </div>
+  </div>
+  <figcaption>This curve shows one projection’s contribution to final position at \(\mu=0.387\) and \(\theta=4\pi/13\), including the factor of \(1/26\). The lower plots show absolute error on a shared scale. The MSE weights each offset by how often it occurs for inputs sampled uniformly from the square.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/astra-breakpoint-placement.js' | relative_url }}"></script>
