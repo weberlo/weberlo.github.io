@@ -241,8 +241,9 @@ function panel(key, fit, cap) {
   const X = x => x0 + (x - XMIN) * (x1 - x0) / (XMAX - XMIN);
   const Y = y => y1 - (y + .25) * (y1 - y0) / .5, E = e => y3 - e * (y3 - y2) / cap;
   chart.replaceChildren();
-  chart.setAttribute('viewBox', '0 0 ' + w + ' ' + (y3 + 29));
-  chart.setAttribute('height', y3 + 29);
+  const offsetY = y3 + 38, height = offsetY + 13;
+  chart.setAttribute('viewBox', '0 0 ' + w + ' ' + height);
+  chart.setAttribute('height', height);
   const put = (tag, attrs, value) => element(chart, tag, attrs, value);
   const line = (x, y, u, v, stroke = grid, width = 1, dash = 'none') =>
       put('line',
@@ -272,7 +273,7 @@ function panel(key, fit, cap) {
     label(x0 - 6, E(v), short(v), 'end');
   }
   label(x0, y1 + 31, 'Absolute Error', 'start', ink).setAttribute('font-weight', '500');
-  label(x1, y1 + 31, 'Offset s', 'end');
+  label((x0 + x1) / 2, offsetY, 'Offset s');
   path(fit.xs.map((x, i) => [x, fit.ys[i]]), Y, color, 2.45);
   path(fit.reference, Y, ink, 1.45, '4 4');
   for (let i = 1; i < fit.xs.length - 1; i++) {

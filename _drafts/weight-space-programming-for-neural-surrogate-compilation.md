@@ -483,27 +483,21 @@ So standard training is much cheaper than generating networks with Astra (about 
 We also have some evidence that when we move to larger models, the economics become more favorable for agent-generated weights (see [Appendix G](#larger-models)). -->
 
 
-## Analysis of Astra's Constructions {#analysis-new-draft}
+## Analysis of Astra's Fastest Construction {#analysis-new-draft}
 
-We've shown high-level statistics for the constructions Astra produced (e.g., the number of hidden layers and the number of parameters), but to understand the capabilities of Astra, it's more instructive to dissect these constructions.
+<!-- We've shown high-level statistics for the constructions Astra produced (e.g., the number of hidden layers and the number of parameters), but to understand the capabilities of Astra, it's more instructive to dissect these constructions.
+
 First, we'll cover the condition where Astra chooses its own architecture, then we'll look at the condition where we force it to target an architecture.
 We ran multiple trials for each condition, so the constructions Astra produced sometimes differed.
 We select and analyze representative constructions.
 
 {% include post-todo.html text="Less robotic intro" %}
 
-### When Astra Chooses the Architecture {#analysis-new-free}
-The fastest network in the [results table](#small-model-fastest-ciq-comparison) has one hidden layer.
-How does Astra achieve this construction?
+### When Astra Chooses the Architecture {#analysis-new-free} -->
+The function we want our neural surrogate to approximate is the endpoint map. For this ODE, the endpoint map $$f: [-2,2]^2 \to \mathbb{R}^2$$ takes an initial condition $$(x_0,v_0)$$ and returns the oscillator's state $$f(x_0,v_0)=(x_5,v_5)$$ five time units later.
+We looked through the programs Astra wrote to generate its weights and identified four distinct approaches to constructing these networks.
 
-The target function that a neural surrogate of this program needs to approximate is the *endpoint map*.
-The endpoint map $$f: [-2, 2]^2 \to \mathbb{R}^2$$ for this ODE is the function that takes an initial condition $$(x_0, v_0)$$ and outputs the oscillator's state $$f(x_0, v_0) = (x_5, v_5)$$ five time units later.
-
-In 39 of 45 trials, Astra constructed a network that evaluates an approximation to the endpoint map directly.
-The other six networks compile an ODE solver into weights to advance the oscillator through time during inference.
-[Appendix H](#appendix-h) walks through an example from an earlier experiment in which GPT-6 Astra used four hidden layers per Runge–Kutta step.
-
-{% include post-todo.html text="Note somewhere that Astra has an affinity for approximating one-dimensional functions instead of multivariate functions" %}
+<!-- {% include post-todo.html text="Note somewhere that Astra has an affinity for approximating one-dimensional functions instead of multivariate functions" %} -->
 
 <figure class="post-figure" id="analysis-new-free-methods" markdown="1">
 <div class="post-table" markdown="1">
@@ -517,11 +511,15 @@ The other six networks compile an ODE solver into weights to advance the oscilla
 | **Total** | **15** | **15** | **15** |
 
 </div>
-<figcaption>The first three rows approximate the endpoint map directly. For the two ridge methods, we distinguish how Astra computed the one-dimensional functions that make up the map.</figcaption>
 </figure>
 
-The Radon ridge decomposition approach produced one of the fastest networks, so that's the construction we'll focus on.
-<!-- Though Fourier ridge decomposition produces the fastest network, we'll describe Radon ridge decomposition for simplicity. -->
+In 39 of 45 trials, Astra constructed a network that approximates the endpoint map directly.
+The other six networks implement an ODE solver in their weights, advancing the oscillator through time during inference.
+[Appendix H](#appendix-h) walks through an example of the latter approach.
+What's particularly interesting is how often Astra found a way to reduce the problem of approximating a function of two variables to approximating a collection of functions of one variable.
+Both ridge decomposition methods exploit this idea, and together they account for 30 of the 45 constructions.
+The two methods differ in how Astra obtains those one-dimensional functions.
+One uses expansions in orthogonal polynomials, while the other uses the Radon transform. We'll walk through the latter, since it produced one of the fastest networks in the results table, with just one hidden layer.
 
 #### Radon Ridge Decomposition
 
@@ -541,12 +539,10 @@ One way of conceptualizing this interpolation operation is to first suppose that
 If we just evaluate those hat functions at $$(x,v)$$ and sum up the results, then it's equivalent to interpolating with barycentric coordinates.
 To implement this approach in weights, Astra uses two hidden layers to evaluate these hat functions, then the final layer computes the weighted sum of the endpoint map's values, to give the interpolated output value.
 
-{% include post-todo.html text="Create appendix for triangular grid interpolation." %}
-
 **Aligning With The Natural Computation Structure.**
 This approach works, but there are a few problems: (1) creating a hat function for each grid point uses a lot of neurons, which increases network width, and (2) evaluating these hat functions seems to require two hidden layers; we want a single hidden layer.
 GPT-6.2 and 6.3 Astra achieved this goal by working backwards from the computation structure of a ReLU MLP.
-For simplicity, suppose we're only computing the final position and ignoring the velocity.
+For simplicity, suppose we're only computing the final position of the oscillator and ignoring the velocity.
 Look at the computation that a ReLU MLP with a single hidden layer performs to compute the final position:
 
 $$
@@ -555,16 +551,17 @@ $$
 
 where $$n$$ is the number of neurons in the hidden layer.
 We can view the expression $$a_i x + b_i v$$ as being a projection $$s = a_i x + b_i v$$ onto a single dimension.
-So each neuron is computing a projection, followed by a one-dimensional function $$\operatorname{ReLU}(s + d_i)$$.
+So each hidden neuron is computing a projection, followed by a one-dimensional function $$\operatorname{ReLU}(s + d_i)$$.
 
 Now suppose three neurons have identical incoming weights, so they all compute the projection $$s = ax + bv$$, but they have different biases and outgoing weights.
 Together, they compute
 
 $$
-g_i(s) = c_1\operatorname{ReLU}(s+1) + c_2\operatorname{ReLU}(s) + c_3\operatorname{ReLU}(s-1).
+g_i(s) = c_1\operatorname{ReLU}(s+d_1) + c_2\operatorname{ReLU}(s+d_2) + c_3\operatorname{ReLU}(s+d_3).
 $$
 
-This is just a one-dimensional piecewise-linear function with three segments.
+This is just a one-dimensional piecewise-linear function with three breakpoints.
+The bias $$d_i$$ for each neuron determines where each breakpoint is placed and, in the regions where neuron $$i$$ is active, its outgoing weight $$c_i$$ contributes to the slope in that region.
 
 {% include projection-and-spline.html %}
 
@@ -577,7 +574,7 @@ $$
 \hat x_5 = g_1(s_1)+g_2(s_2)+g_3(s_3)+g_4(s_4)+\cdots.
 $$
 
-So Astra reasoned that if it can mathematically decompose the endpoint map into a sum of one-dimensional functions along different directions, then it immediately knows how to express that decomposition as a neural network.
+So Astra reasoned that if it can mathematically decompose the endpoint map into a sum of one-dimensional functions along different projections, then it immediately knows how to express that decomposition as a neural network.
 And because every neuron operates directly on the original input, the entire construction fits into one hidden layer.
 
 **The Radon Transform.**
@@ -729,15 +726,20 @@ Astra then numerically computes the line integrals and applies the ramp filter f
 At this point, Astra has 13 one-dimensional functions, each represented by a collection of sampled values.
 
 <!-- **Where should we put the neurons?** -->
-**Piecewise-Linear Approximation With Neurons.**
-A single ReLU neuron implements a piecewise-linear function with two linear segments; we can change the slope of that function by changing its outgoing weight, and we can change the point where the function activates by changing the neuron's bias.
+<!-- **Piecewise-Linear Approximation With Neurons.** -->
+<!-- A single ReLU neuron implements a piecewise-linear function with two linear segments; we can change the slope of that function by changing its outgoing weight, and we can change the point where the function activates by changing the neuron's bias.
 By adding the results of many ReLU neurons, one can implement piecewise-linear functions with an arbitrary number of segments.
 So we can approximate these 13 one-dimensional functions using collections of neurons that implement piecewise-linear functions.
 
 {% include relu-neurons.html %}
 
 Try changing the outgoing weight of neuron 1 in the visualization above. Notice that this changes the slope of both segments to the right of its breakpoint. Now try changing the outgoing weight of neuron 2. This changes the slope of only the last segment.
-Why the difference? Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. The slope of any particular segment is therefore the sum of the outgoing weights of all neurons active on that segment.
+Why the difference? Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. The slope of any particular segment is therefore the sum of the outgoing weights of all neurons active on that segment. -->
+
+**Piecewise-Linear Approximation With Neurons.**
+Earlier, we saw how a collection of ReLU neurons can implement a piecewise-linear function. Astra now faces the inverse problem. Given a piecewise-linear approximation of each of its 13 one-dimensional functions, how should it set the weights of the neurons?
+Recall the example from our [earlier visualization](#projection-and-spline). With the default weights, the successive slopes of the function were 0, 2, −1, and 0. How did we arrive at outgoing weights of 2, −3, and 1?
+Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. So each neuron's outgoing weight must equal the change in slope at its breakpoint. To go from a slope of 2 to a slope of −1, for example, the second neuron must contribute a slope of −3.
 
 More generally, suppose our piecewise-linear approximation has breakpoints $$r_1,\ldots,r_n$$ and successive slopes $$m_0,\ldots,m_n$$.
 We can express it exactly as
@@ -867,7 +869,7 @@ Each curve had 16 straight segments, so there were 15 interior changes of slope 
 
 Astra's first candidate in this trial had 28,802 parameters and a validation MSE of $$1.9\times10^{-9}$$. It spent the next four evaluation calls reducing the size of the network while staying below the error threshold. Construction took [68 seconds](#small-model-construction-inference-latency) in total. The final network achieved a test MSE of $$7.7\times10^{-6}$$ and took **1.25 µs** per prediction in our common timing run. The simulator ran while Astra was making the weights. Evaluating the network takes one layer of hinges and a weighted sum. -->
 
-#### When the Network Itself Takes Time Steps
+<!-- #### When the Network Itself Takes Time Steps
 
 For comparison, at $$\mu=0.473$$ GPT-6 built a network that takes 14 RK4 steps every time we evaluate it. How does a ReLU network compute the $$x^2v$$ term in the differential equation? GPT-6 used the identity
 
@@ -882,21 +884,6 @@ One hidden layer initializes the state. Each of the 56 derivative evaluations us
 ### When We Fix the Architecture {#analysis-new-fixed}
 
 We then asked Astra to fill in the weights of [the architecture we found through standard training](#small-model-trained-mlp). With three hidden layers of width 64, Astra now had to minimize MSE and received only validation MSE as feedback.
-
-<!-- <figure class="post-figure" id="analysis-new-fixed-methods" markdown="1">
-<div class="post-table" markdown="1">
-
-| Construction Method | GPT-6 | GPT-6.2 | GPT-6.3 |
-|:---|---:|---:|---:|
-| Triangular-grid interpolation | 15 | 0 | 0 |
-| Directional spline decomposition | 0 | 10 | 8 |
-| Convex decomposition with position-dependent hinges | 0 | 4 | 3 |
-| Interpolation between neighboring spline profiles | 0 | 1 | 4 |
-| **Trials with Test MSE $$\leq 10^{-5}$$** | **0/15** | **6/15** | **11/15** |
-
-</div>
-<figcaption>Each version generated weights for the same \(3 \times 64\) architecture in three independent trials at each of five values of \(\mu\). The first four rows count the methods used in the final networks.</figcaption>
-</figure> -->
 
 #### Encoding Reference Solutions Through Interpolation
 
@@ -951,7 +938,7 @@ In the new coordinates, Astra solves the simplified radius equation and calculat
 
 Astra compiles the approximation by giving each of the three maps (coordinate change, time evolution, and inverse coordinate change) the same structure: project the input onto a few directions, evaluate a one-variable spline along each direction, and add the results, turning the coordinate changes and the scale-and-rotate map into operations that fit in three ReLU layers.
 Naively, each step would require two layers, but the construction fuses the weighted sums from previous layers with the projections of the current layer, since the composition of the two operations is still an affine operation.
-The final linear output layer then combines the last stage's spline values to return $$(\hat{x}_5,\hat{v}_5)$$.
+The final linear output layer then combines the last stage's spline values to return $$(\hat{x}_5,\hat{v}_5)$$. -->
 
 
 ## Closing Thoughts {#closing-thoughts}
