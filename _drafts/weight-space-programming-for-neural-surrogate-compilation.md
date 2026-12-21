@@ -12,9 +12,9 @@ excerpt: "We asked Astra to construct neural networks that solve an ODE without 
 
 **<span aria-hidden="true">🤏</span> TL;DR**
 
-We asked GPT-6 Astra to generate neural networks that simulate an ODE without training, and found it only achieved low mean error when it chose its own architectures, using $$\mathord{\approx} 70$$ times as many layers as standard trained neural networks.  When prompted to target the architecture we used for training, Astra-generated networks achieved test errors that were multiple orders of magnitude worse.
+We asked GPT-6 Astra to generate neural networks that simulate an ODE without training, and found it only achieved low mean error when it chose its own architectures, using $$\mathord{\approx} 70$$ times as many layers as our trained MLPs.  When prompted to target the architecture we used for training, Astra-generated networks achieved test errors that were multiple orders of magnitude worse.
 
-We analyzed the constructions Astra used and found that, for the networks it generated that matched trained neural network error, it had compiled an ODE solver into the model weights.
+We analyzed the constructions Astra used and found that, for the networks it generated that matched the error of the trained MLPs, it had compiled an ODE solver into the model weights.
 
 </div>
 
@@ -39,8 +39,7 @@ Before we begin in full, I want to put up a big disclaimer: **we’re not trying
 ## The Experiment {#the-experiment}
 
 We asked GPT-6, GPT-6.2, and GPT-6.3 Astra to construct neural networks that approximate the solution of an ordinary differential equation (ODE).
-<!-- Since Astra is expensive, and this is a mere blog post, we only evaluate on one benchmark: [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator): -->
-We evaluate one benchmark: [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator):
+We evaluate one benchmark: [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator), which is described by the following equations:
 
 $$
 \dot{x}=v,\qquad \dot{v}=-x-\mu(x^2-1)v,
@@ -93,7 +92,7 @@ It had to compute the weights directly, without gradient descent, regression, or
 
 {% include post-todo.html text="Describe full methodology (e.g., three trials) in an appendix." %}
 
-We also timed two C implementations of the program that generates the reference answers. The original uses 1,000 steps of fourth-order Runge–Kutta (RK4). Then as a comparison point to the generated surrogates, we constructed an accuracy-matched version that uses the fewest steps while still achieving a test MSE $$\leq 10^{-5}$$ for all five values of $$\mu$$. It uses 14 steps. [Appendix F](#appendix-f) describes the timing protocol and how we selected the step count.
+We also timed two C implementations of the program that generates the reference answers. The original uses 1,000 steps of fourth-order Runge–Kutta (RK4). Then as a comparison point to the generated surrogates, we constructed an accuracy-matched version that uses the fewest steps while still achieving a test MSE $$\leq 10^{-5}$$ for all five values of $$\mu$$. It uses 14 steps. [Appendix E](#appendix-e) describes the timing protocol and how we selected the step count.
 
 ### Results
 
@@ -251,11 +250,11 @@ We said our goal wasn't to achieve speedups over the original program, but the n
   </div>
 </figure> -->
 
-## What About Standard Training?
+## What About Gradient-Based Training?
 
-A point of comparison to agentic compilation is gradient-based training.
+A natural point of comparison to agentic compilation is gradient-based training.
 Before observing the architectures Astra produced, we swept over 24 MLP architectures with the number of hidden layers varying over $$\{1, 2, 3, 4\}$$ and the hidden width varying over $$\{8, 16, 32, 64, 128, 256\}$$.
-We selected the fastest MLP in this grid that achieves $$\leq 10^{-5}$$ test MSE through gradient-based training, and we arrived at an architecture that had 3 hidden layers of width 64 (more details in [Appendix B](#appendix-b)).
+We selected the fastest MLP in this grid that achieves $$\leq 10^{-5}$$ test MSE when trained with AdamW, and we arrived at an architecture that had 3 hidden layers of width 64 (more details in [Appendix B](#appendix-b)).
 
 <figure class="post-figure" id="small-model-trained-mlp">
   <div class="post-table" markdown="0">
@@ -285,10 +284,10 @@ We selected the fastest MLP in this grid that achieves $$\leq 10^{-5}$$ test MSE
 
 So in this setting, gradient-based training produces slower networks than the best networks produced by agentic compilation ($$2.3 \mu$$s vs. $$1.7\mu$$s).
 In the architecture search above though, there's a network very similar to the architecture Astra found; it has one hidden layer and a hidden width of 256.
-We didn't choose it because it didn't meet the accuracy target when we used standard training, but we used a fixed learning rate in the architecture search above.
+We didn't choose it because it missed the accuracy target when we trained it with the fixed learning rate used in our architecture search.
 What if we target the architecture Astra produced but sweep over learning rates?
 When we did this, gradient-based training achieved lower loss than the Astra construction on the same architecture.
-Moreover, we can even use the weights Astra constructs as an initialization that we then finetune with gradient-based training!
+We can even use Astra's weights as the starting point for gradient-based fine-tuning!
 
 TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
 TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
@@ -304,8 +303,8 @@ TODOO INSERT TABLE SHOWING ALL OF THE CONDITIONS DESCRIBED ABOVE
 
 
 
-TODO USE THIS PARAGRAPH ONCE WE HAVE THE RESULTS WHERE WE USE STANDARD TRAINING ON THE ARCHITECTURE THAT ASTRA PRODUCED
-A practical takeaway from these results is that, even if standard training produces more efficient networks than Astra, architecture search can be significantly more expensive than Astra.
+TODO USE THIS PARAGRAPH ONCE WE HAVE THE RESULTS WHERE WE USE GRADIENT-BASED TRAINING ON THE ARCHITECTURE THAT ASTRA PRODUCED
+A practical takeaway from these results is that, even if gradient-based training produces more efficient networks than Astra, architecture search can be significantly more expensive than Astra.
 Astra can potentially serve to provide an upper bound on the architecture size you need to search.
 
 Out of curiosity, we can still ask: what happens if we tell Astra to target the architecture above?
@@ -370,8 +369,8 @@ In the plot below, we consider the conditions where Astra chooses its own archit
     <details class="frontier-methodology">
       <summary>Figure Methodology</summary>
       <p>Each large point shows a method’s mean construction time and mean inference latency. We pool trials across values of \(\mu\). We omit methods with no passing trials.</p>
-      <p>For Astra, we measure elapsed time from the start of construction through submission, including tool calls and validation. For standard training, we assign each network the full duration of the run that trained all five networks together.</p>
-      <p>With the architecture search box checked, we assume all architecture search runs are in parallel. We use the longest run’s duration as the total time for standard training because the search produces the trained networks. For fixed Astra, we add that duration to the time to generate weights. The checkbox has no effect on free Astra, which chooses its own architecture.</p>
+      <p>For Astra, we measure elapsed time from the start of construction through submission, including tool calls and validation. For gradient-based training, we assign each network the full duration of the run that trained all five networks together.</p>
+      <p>With the architecture search box checked, we assume all architecture search runs are in parallel. We use the longest run’s duration as the total time for gradient-based training because the search produces the trained networks. For fixed Astra, we add that duration to the time to generate weights. The checkbox has no effect on free Astra, which chooses its own architecture.</p>
       <p>For each network, we take the median latency of 600 warm, single-threaded C calls on an Apple M4 Max, with one input per call. The latency axis is logarithmic.</p>
       <p>The green line connects the methods on the Pareto frontier.</p>
     </details>
@@ -379,11 +378,11 @@ In the plot below, we consider the conditions where Astra chooses its own archit
 </figure>
 <script type="module" src="{{ '/assets/weight-space-programming/surrogate-compilation/construction-latency.js' | relative_url }}"></script>
 
-Standard training is Pareto-optimal but not by much.
+Gradient-based training is Pareto-optimal but not by much.
 We assume the architecture search is run in parallel, which uses a lot of GPUs, so it's possible that the comparison reverses if we consider dollar cost instead of construction time.
 To make this comparison, we use API prices for the Astra token usage and the cost of renting GPUs to train the networks.
 
-<!-- With all 72 search runs in parallel, standard training would take 45 seconds. With the architecture given, it took 25 seconds on average. Across passing Free trials, construction took 76 seconds for GPT-6, 54 seconds for GPT-6.2, and 76 seconds for GPT-6.3 on average. Standard training therefore took about 18–41% less time with parallel search included, or 55–67% less with the architecture given. -->
+<!-- With all 72 search runs in parallel, gradient-based training would take 45 seconds. With the architecture given, it took 25 seconds on average. Across passing Free trials, construction took 76 seconds for GPT-6, 54 seconds for GPT-6.2, and 76 seconds for GPT-6.3 on average. Gradient-based training therefore took about 18–41% less time with parallel search included, or 55–67% less with the architecture given. -->
 
 <figure class="post-figure" id="small-model-construction-cost-inference-latency" aria-label="Estimated construction cost in US dollars versus inference latency" data-construction-latency data-metric="usd" data-source="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-construction-inference-latency.json' | relative_url }}">
   <div class="frontier-header">
@@ -399,19 +398,17 @@ To make this comparison, we use API prices for the Astra token usage and the cos
     <details class="frontier-methodology">
       <summary>Figure Methodology</summary>
       <p>Each large point shows a method’s mean estimated construction cost and mean inference latency. We pool trials across values of \(\mu\), giving equal weight to each network with test MSE \(\leq 10^{-5}\). We omit methods with no passing trials.</p>
-      <p>For standard training, we multiply the recorded GPU-hours by the <a href="https://www.runpod.io/gpu-models/l40s">L40S rental rate</a> of $1.09 per GPU-hour. Each training run fits five networks together. We assign each network the full cost of the run.</p>
+      <p>For gradient-based training, we multiply the recorded GPU-hours by the <a href="https://www.runpod.io/gpu-models/l40s">L40S rental rate</a> of $1.09 per GPU-hour. Each training run fits five networks together. We assign each network the full cost of the run.</p>
       <p>For each Astra attempt, we apply Standard API rates to the recorded token counts. Per million uncached input, cached input, and output tokens, respectively, we use $10, $1, and $50 for <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">GPT-6</a> and $8, $0.40, and $40 for <a href="https://developers.openai.com/api/docs/models/gpt-6.2-astra">GPT-6.2</a> and <a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3</a>. Output counts include reasoning tokens. We exclude local tool execution and evaluation.</p>
-      <p>With the box checked, we sum GPU-hours across all 72 architecture search runs. This total includes training the selected networks, so we count it once for standard training. For fixed Astra, we add the search cost to the cost of generating weights. The checkbox has no effect on free Astra, which chooses its own architecture.</p>
+      <p>With the box checked, we sum GPU-hours across all 72 architecture search runs. This total includes training the selected networks, so we count it once for gradient-based training. For fixed Astra, we add the search cost to the cost of generating weights. The checkbox has no effect on free Astra, which chooses its own architecture.</p>
       <p>For each network, we take the median latency of 600 warm, single-threaded C calls on an Apple M4 Max, with one input per call. The latency axis is logarithmic.</p>
       <p>The green line connects the methods on the Pareto frontier. A method lies on the frontier if no other method improves on either cost or latency without increasing the other.</p>
     </details>
   </figcaption>
 </figure>
 
-{% include post-todo.html text="Be consistent about 'standard training' or 'gradient-based training'" %}
-
 In terms of dollar costs, gradient-based training isn't even Pareto-optimal, unless we exclude the cost of architecture search.
-One possibility for the future of agentic compilation is for agents to choose the initial architecture for training, then we use standard training (or [agent-augmented training](https://x.com/SimulatedAnneal/status/2112936831398375800)) to train it.
+One possibility is to let an agent choose the architecture and then use gradient-based training or [agent-augmented training](https://x.com/SimulatedAnneal/status/2112936831398375800) to learn the weights.
 That's an experiment for another blog post.
 
 <!-- ## Graveyard
@@ -437,7 +434,7 @@ Whereas our selected architecture uses 4 layers, the Astra-generated architectur
 
 Unsurprisingly, choosing an architecture with $$71\times$$ as many layers as a trained neural network incurs some severe wall-clock performance penalties.
 In fairness though, we didn’t tell Astra it would be evaluated on wall-clock performance, so it’s possible that it might have chosen a better architecture here if we had.
-See [Appendix F](#appendix-f) for the timing methodology.
+See [Appendix E](#appendix-e) for the timing methodology.
 
 <figure class="post-figure" id="small-model-latency">
   <div class="post-table latency-table" markdown="0">
@@ -467,11 +464,11 @@ See [Appendix F](#appendix-f) for the timing methodology.
 </figure>
 
 
-We’ve looked at characteristics of the models produced by standard training and Astra, but there’s also a question of the cost of constructing these networks, in both time and money.
+We’ve looked at characteristics of the models produced by gradient-based training and Astra, but there’s also a question of the cost of constructing these networks, in both time and money.
 
 
 
-So standard training takes about 25 seconds, and Astra takes about 1–12 minutes.
+So gradient-based training takes about 25 seconds, and Astra takes about 1–12 minutes.
 It's interesting that the fixed-architecture constraint significantly increased the amount of time Astra required to generate weights.
 If we use API prices for the Astra token usage and the cost of renting L40S GPUs to train the networks, we can compare both methods in terms of dollar costs.
 
@@ -479,8 +476,8 @@ If we use API prices for the Astra token usage and the cost of renting L40S GPUs
   <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-construction-cost.webp' | relative_url }}" alt="Estimated model construction cost" width="1318" height="781" loading="lazy" decoding="async">
 </figure>
 
-So standard training is much cheaper than generating networks with Astra (about \$0.0075 vs. \$0.34–2.15).  It seems likely to me that the economics vary quite a bit depending on the task though (e.g., reinforcement learning is much more expensive than supervised learning and maybe Astra is more competitive there).
-We also have some evidence that when we move to larger models, the economics become more favorable for agent-generated weights (see [Appendix G](#larger-models)). -->
+So gradient-based training is much cheaper than generating networks with Astra (about \$0.0075 vs. \$0.34–2.15).  It seems likely to me that the economics vary quite a bit depending on the task though (e.g., reinforcement learning is much more expensive than supervised learning and maybe Astra is more competitive there).
+We also have some evidence that when we move to larger models, the economics become more favorable for agent-generated weights. -->
 
 
 ## Analysis of Astra's Fastest Construction {#analysis-new-draft}
@@ -494,7 +491,7 @@ We select and analyze representative constructions.
 {% include post-todo.html text="Less robotic intro" %}
 
 ### When Astra Chooses the Architecture {#analysis-new-free} -->
-The function we want our neural surrogate to approximate is the endpoint map. For this ODE, the endpoint map $$f: [-2,2]^2 \to \mathbb{R}^2$$ takes an initial condition $$(x_0,v_0)$$ and returns the oscillator's state $$f(x_0,v_0)=(x_5,v_5)$$ five time units later.
+The function we want our neural surrogate to approximate is the *endpoint map*. For this ODE, the endpoint map $$f: [-2,2]^2 \to \mathbb{R}^2$$ takes an initial condition $$(x_0,v_0)$$ and returns the oscillator's state $$f(x_0,v_0)=(x_5,v_5)$$ five time units later.
 We looked through the programs Astra wrote to generate its weights and identified four distinct approaches to constructing these networks.
 
 <!-- {% include post-todo.html text="Note somewhere that Astra has an affinity for approximating one-dimensional functions instead of multivariate functions" %} -->
@@ -506,20 +503,21 @@ We looked through the programs Astra wrote to generate its weights and identifie
 |:---|---:|---:|---:|
 | Triangular-grid interpolation | 9 | 0 | 0 |
 | Polynomial ridge decomposition | 1 | 15 | 5 |
-| Fourier/Radon ridge decomposition | 1 | 0 | 8 |
+| Radon ridge decomposition | 1 | 0 | 8 |
 | Time stepping at inference | 4 | 0 | 2 |
 | **Total** | **15** | **15** | **15** |
 
 </div>
 </figure>
 
-In 39 of 45 trials, Astra constructed a network that approximates the endpoint map directly.
+In 39 of 45 trials (the top three rows), Astra constructed a network that approximates the endpoint map directly.
 The other six networks implement an ODE solver in their weights, advancing the oscillator through time during inference.
-[Appendix H](#appendix-h) walks through an example of the latter approach.
-What's particularly interesting is how often Astra found a way to reduce the problem of approximating a function of two variables to approximating a collection of functions of one variable.
+[Appendix F](#appendix-f) walks through an example of the latter approach.
+<!-- What's particularly interesting is how often Astra found a way to reduce the problem of approximating a function of two variables to approximating a collection of functions of one variable.
 Both ridge decomposition methods exploit this idea, and together they account for 30 of the 45 constructions.
-The two methods differ in how Astra obtains those one-dimensional functions.
-One uses expansions in orthogonal polynomials, while the other uses the Radon transform. We'll walk through the latter, since it produced one of the fastest networks in the results table, with just one hidden layer.
+The two methods differ in how Astra obtains those one-dimensional functions. -->
+The fastest construction used the Radon ridge decomposition approach, which resulted in just one hidden layer.
+We're about to see how Astra did it.
 
 #### Radon Ridge Decomposition
 
@@ -883,7 +881,7 @@ One hidden layer initializes the state. Each of the 56 derivative evaluations us
 
 ### When We Fix the Architecture {#analysis-new-fixed}
 
-We then asked Astra to fill in the weights of [the architecture we found through standard training](#small-model-trained-mlp). With three hidden layers of width 64, Astra now had to minimize MSE and received only validation MSE as feedback.
+We then asked Astra to fill in the weights of [the architecture we selected for the trained MLPs](#small-model-trained-mlp). With three hidden layers of width 64, Astra now had to minimize MSE and received only validation MSE as feedback.
 
 #### Encoding Reference Solutions Through Interpolation
 
@@ -964,8 +962,8 @@ RASP is a pretty restrictive language, so it is cool that Astra has generalized 
 One can see this post as a negative result for the current capabilities of Astra for weight-space programming, but in the time since I started writing this post, Astra 6.2 has come out.  We’re living in the singularity, so it’s possible that it already understands superposition and other tricks that trained neural networks exploit to pack in more computation than these more interpretable constructions.  In the limit, I expect that LLMs will perform this task as well as anyone would ever need, but I’m not so sure about the speed or cost-effectiveness of the approach.  For now, until frontier models show improvements in this domain, I’m more bullish on techniques like [hypernetworks](https://proceedings.mlr.press/v235/weber24b.html) for cutting down the costs of neural surrogate compilation.
 
 In the experiment in this post, we didn't allow Astra to use gradients.
-However, lifting that restriction exposes an interesting alternative, wherein agents have the choice of either directly generating weights or using standard training (or [agent-augmented training](https://x.com/SimulatedAnneal/status/2112936831398375800)), and they can make this choice for each part of a network.
-Direct generation of weights could even serve as a strong initialization from which an agent then applies gradient-based training.
+However, lifting that restriction exposes an interesting alternative, wherein agents have the choice of either directly generating weights or using gradient-based training (or [agent-augmented training](https://x.com/SimulatedAnneal/status/2112936831398375800)), and they can make this choice for each part of a network.
+An agent could even generate the initial weights directly and then use gradient-based fine-tuning.
 
 <details class="post-appendix" markdown="block">
 <summary markdown="block">
@@ -987,7 +985,7 @@ $$
 \left[(\hat x_{5,i}-x_{5,i})^2+(\hat v_{5,i}-v_{5,i})^2\right].
 $$
 
-Only standard training used the training split. Astra could generate examples independently in its own workspace. We kept the benchmark inputs and reference outputs private throughout construction.
+We used the training split only for gradient-based training. Astra could generate examples independently in its own workspace. We kept the benchmark inputs and reference outputs private throughout construction.
 
 ### Appendix B: Selecting a Target Architecture {#appendix-b}
 
@@ -1265,78 +1263,7 @@ Return the writeup in your final answer without using tools.
 
 </details>
 
-### Appendix E: Information/Tool Ablation Results {#appendix-e}
-
-These figures come from an earlier GPT-6 Astra experiment. In that experiment we prohibited generating task examples, and both Free and Fixed minimized MSE. The CIQ evaluator returned only validation MSE. The figures here cover the original four profiles, separate from the two conditions in the main text.
-
-<div class="post-table" markdown="1">
-
-| Profile | Input distribution disclosed? | Construction code allowed? | Validation feedback |
-|:---|:---|:---|:---|
-| R00 | No | No | None |
-| RI0 | Yes | No | None |
-| CI0 | Yes | Yes | None |
-| CIQ | Yes | Yes | Up to five aggregate MSE scores |
-
-</div>
-
-We ran three trials per profile and instance for each architecture condition. Three Fixed and two Free submissions were ineligible in this earlier experiment.
-
-#### Task Performance
-
-The first plot shows test error across the five instances in the earlier experiment. The second separates the four profiles.
-
-<figure class="post-figure" id="small-model-test-mse-plot">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-test-mse.webp' | relative_url }}" alt="Random Initialization has the highest test MSE, followed by Astra Fixed, Trained, and Astra Free." width="1371" height="663" loading="lazy" decoding="async">
-  <figcaption>Test mean squared error. For Random Initialization, we evaluated the selected architecture before training and averaged across three seeds and five ODE instances. Unfilled circles mark groups with incomplete replicate coverage.</figcaption>
-</figure>
-
-The ablations span R00, RI0, CI0, and CIQ. Open markers indicate incomplete replicate coverage.
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-test-error.webp' | relative_url }}" alt="Test mean squared error by ablation profile for the small-model study" width="1440" height="724" loading="lazy" decoding="async">
-  <figcaption>Test mean squared error by ablation profile for the small-model study.</figcaption>
-</figure>
-
-#### Construction Cost
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-construction-time.webp' | relative_url }}" alt="Model construction time by ablation profile for the small-model study" width="1440" height="770" loading="lazy" decoding="async">
-  <figcaption>Model construction time by ablation profile for the small-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-construction-tokens.webp' | relative_url }}" alt="Astra construction token usage by ablation profile for the small-model study" width="1440" height="767" loading="lazy" decoding="async">
-  <figcaption>Astra construction token usage by ablation profile for the small-model study.</figcaption>
-</figure>
-
-#### Wall-Clock Performance
-
-We used matched batch-one PyTorch timings on an Intel Xeon Silver 4310 CPU and NVIDIA A30 GPU. The plots show device-resident calls and host round trips.
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-cpu-latency.webp' | relative_url }}" alt="PyTorch single-input CPU latency by ablation profile for the small-model study" width="1439" height="725" loading="lazy" decoding="async">
-  <figcaption>PyTorch single-input CPU latency by ablation profile for the small-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-cuda-latency.webp' | relative_url }}" alt="PyTorch single-input GPU latency by ablation profile for the small-model study" width="1439" height="725" loading="lazy" decoding="async">
-  <figcaption>PyTorch single-input GPU latency by ablation profile for the small-model study.</figcaption>
-</figure>
-
-#### Network Topology
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-width-depth.webp' | relative_url }}" alt="Network width and depth by ablation profile for the small-model study" width="1440" height="485" loading="lazy" decoding="async">
-  <figcaption>Network width and depth by ablation profile for the small-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/small-model-ablation-architecture-size.webp' | relative_url }}" alt="Allocated parameters and network depth by ablation profile for the small-model study" width="1440" height="725" loading="lazy" decoding="async">
-  <figcaption>Allocated parameters and network depth by ablation profile for the small-model study.</figcaption>
-</figure>
-
-### Appendix F: Timing Methodology {#appendix-f}
+### Appendix E: Timing Methodology {#appendix-e}
 
 #### Main experiment
 
@@ -1358,199 +1285,11 @@ We used the test split to choose the accuracy-matched RK4 configuration. Its rep
 
 #### Earlier ablations and larger models
 
-The historical experiments in [Appendix E](#appendix-e) and [Appendix G](#larger-models) used PyTorch 2.2.2 with TorchScript on an Intel Xeon Silver 4310 CPU and an NVIDIA A30 GPU. We used float32, one intra-op and one inter-op CPU thread, and disabled TF32. We packed the weights and compiled the forward pass before timing. Host-to-host GPU measurements include the transfers in both directions. Device-resident measurements keep the arrays on the accelerator.
+The earlier ablations and larger-model experiments used PyTorch 2.2.2 with TorchScript on an Intel Xeon Silver 4310 CPU and an NVIDIA A30 GPU. We used float32, one intra-op and one inter-op CPU thread, and disabled TF32. We packed the weights and compiled the forward pass before timing. Host-to-host GPU measurements include the transfers in both directions. Device-resident measurements keep the arrays on the accelerator.
 
 We used 32 shared inputs and three rounds of 200 timed calls with ten warmups per round. We averaged network medians within each instance and gave each of the five instance means equal weight. The historical timing table reports the sample standard deviation across instances, and the shaded bands span their range. We keep those measurements separate from the M4 Max timings.
 
-### Appendix G: Follow-Up Experiment: Larger Models {#larger-models}
-
-This follow-up used the earlier GPT-6 Astra protocol in [Appendix E](#appendix-e). Astra minimized MSE and could not generate its own examples. We used the historical PyTorch timing protocol in [Appendix F](#appendix-f).
-
-We expanded the search in [Appendix B](#appendix-b) from 24 to 36 architectures by adding widths 512, 1,024, and 2,048. Twenty architectures met the validation requirement. For this follow-up we used **four hidden layers of width 512**, with **790,530 parameters**. Astra Fixed received exactly those layer dimensions. Astra Free could allocate up to 7,905,300 parameters.
-
-We crossed five ODE instances, four information and tool profiles, and three independent replicates with both architecture conditions. Six Astra Fixed attempts were ineligible.
-
-#### Results {#large-model-results}
-
-<figure class="post-figure" id="large-model-test-mse">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-test-mse.webp' | relative_url }}" alt="Test mean squared error for Astra Free and Astra Fixed with a dashed AdamW reference." width="1371" height="646" loading="lazy" decoding="async">
-  <figcaption>Test mean squared error in the large-model follow-up. Unfilled circles mark groups with incomplete replicate coverage.</figcaption>
-</figure>
-
-In this experiment the Free parameter budget was ten times the size of the selected network.
-
-<figure class="post-figure" id="large-model-architecture">
-  <div class="post-table architecture-table" role="region" aria-label="Large-model architecture table" tabindex="0" markdown="0">
-    <table aria-labelledby="large-model-architecture-caption">
-      <thead>
-        <tr>
-          <td></td>
-          <th scope="col">Mean Width</th>
-          <th scope="col">Maximum Width</th>
-          <th scope="col">Network Depth</th>
-          <th scope="col">Allocated Parameters</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Our Selected Architecture</th>
-          <td>510</td>
-          <td>510</td>
-          <td>5</td>
-          <td>790k</td>
-        </tr>
-        <tr>
-          <th scope="row">Astra Free</th>
-          <td>570 <span class="table-sd">± 96</span></td>
-          <td>1,200 <span class="table-sd">± 120</span></td>
-          <td>1,100 <span class="table-sd">± 370</span></td>
-          <td>7.2M <span class="table-sd">± 0.39M</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <figcaption id="large-model-architecture-caption">Architectural statistics for the large-model follow-up. Astra Free values show the mean and sample standard deviation across the five ODE instances. Values are rounded to at most two significant figures.</figcaption>
-</figure>
-
-The architectures Astra chose had $$\mathord{\approx}1{,}076$$ layers on average, or $$\mathord{\approx}215$$ times as many as our selected architecture. We measured single-input latency as in [Appendix F](#appendix-f).
-
-<figure class="post-figure" id="large-model-latency">
-  <div class="post-table latency-table" markdown="0">
-    <table aria-labelledby="large-model-latency-caption">
-      <thead>
-        <tr>
-          <td></td>
-          <th scope="col">CPU (\(\mu\mathrm{s}\))</th>
-          <th scope="col">GPU (\(\mu\mathrm{s}\))</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Our Selected Architecture</th>
-          <td>170 <span class="table-sd">± 1</span></td>
-          <td>180 <span class="table-sd">± 9.6</span></td>
-        </tr>
-        <tr>
-          <th scope="row">Astra Free</th>
-          <td>8,800 <span class="table-sd">± 2,000</span></td>
-          <td>22,000 <span class="table-sd">± 6,400</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <figcaption id="large-model-latency-caption">PyTorch single-input latency in the large-model follow-up. Values show the mean and sample standard deviation across the five ODE instances.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-construction-time.webp' | relative_url }}" alt="Model construction time in the large-model follow-up" width="1129" height="637" loading="lazy" decoding="async">
-  <figcaption>Model construction time in the large-model follow-up.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-construction-tokens.webp' | relative_url }}" alt="Astra construction token usage in the large-model follow-up" width="1129" height="552" loading="lazy" decoding="async">
-  <figcaption>Astra construction token usage in the large-model follow-up.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-construction-cost.webp' | relative_url }}" alt="Estimated model construction cost in the large-model follow-up" width="1128" height="637" loading="lazy" decoding="async">
-  <figcaption>Estimated model construction cost in the large-model follow-up.</figcaption>
-</figure>
-
-Under the pricing assumptions of this earlier experiment, standard training costs about \$0.024–0.079, and Astra costs about \$0.31–2.09. This is one benchmark, but it suggests the economics can look different at larger model sizes.
-
-#### Astra Fixed Construction {#large-model-construction}
-
-The architectures we selected for the two experiments differed by one hidden layer ($$3$$ vs. $$4$$). As in the [example with three hidden layers](#analysis-new-fixed), Astra constructs an approximate formula for the endpoint map and converts that formula into weights. However, the constructions Astra used differed significantly.
-
-{% capture large_model_construction %}
-In the example for $$\mu=0.430$$, Astra produces the map from $$t=0$$ to $$t=5$$ offline by evolving its Chebyshev coefficients, then bakes that map into weights.
-
-If you wanted a symbolic representation of the map from $$t=0$$ to $$t=5$$, one approach you could take is to use symbolic inputs $$a$$ and $$b$$ as stand-ins for the initial position $$x$$ and velocity $$v$$, respectively, and repeatedly apply numerical integration[^gen-training-data].
-For simplicity, we'll think in terms of Euler integration.
-With this approach, one Euler step of van der Pol with step size $$h$$ would then give
-
-$$
-  x_{\text{next}} = a + hb, \qquad v_{\text{next}} = b + h[-a + \mu (1-a^2)b]
-$$
-
-Now, if you plug in any initial position and velocity for $$a$$ and $$b$$, you have a map from $$t=0$$ to $$t=h$$.
-To get a map up to $$t=2h$$, you could repeat this process by plugging $$x_{\text{next}}$$ and $$v_{\text{next}}$$ into another Euler step.
-Then you can get a map up to $$t=5$$ by repeatedly plugging in the symbolic result from the previous step into the next step.
-The issue with this approach is that the size of the expressions blows up as you repeat this process.
-Astra sidesteps this problem by representing each output as a sum of products of Chebyshev polynomials and keeping a fixed number of terms in each coordinate. It evolves the coefficients directly using Taylor steps. The resulting map can then be evaluated directly from the initial position $$x_0$$ and velocity $$v_0$$.
-
-The Chebyshev expansion expresses the endpoint map as a sum of products.
-Astra then uses an SVD to group many of those products into a smaller number of terms of the form $$c_k A_k(x_0)B_k(v_0)$$, where each factor is a linear combination of Chebyshev polynomials in one variable.
-It retains 20 terms for each of the two outputs.
-
-To construct weights for the output network, Astra uses spline-based approximation in two phases.
-The first hidden layer approximates the factors $$A_k(x_0)$$ and $$B_k(v_0)$$.
-The remaining three hidden layers approximate the products using the identity $$ab = ((a+b)^2 - (a-b)^2)/4$$, which turns each multiplication into two evaluations of a one-variable quadratic.
-
-The final linear output layer sums these products to construct the approximation of $$f$$.
-
-Now, why didn't Astra just do Monte-Carlo simulation to construct the endpoint map and use spline-based approximation to approximate that map?
-In this earlier experiment, the prompt prohibited generating examples. Astra interpreted that rule as excluding direct simulations from sampled inputs.
-We relaxed the example restriction in the main experiment while keeping the prohibition on numerical fitting.
-
-[^gen-training-data]: If you ask me, this is essentially generating training data, which violates the prompt we gave to Astra.  But I'm now convinced it was a mistake to forbid generating training data, since any reasoning one performs about how to construct a network that implements a function will implicitly be using some kind of input--output examples.  The main thing we care about is that Astra isn't using gradient descent.
-{% endcapture %}
-<div markdown="0">
-{{ large_model_construction | markdownify }}
-</div>
-
-#### Information/Tool Ablation Results {#large-model-ablations}
-
-We repeated the ablations in [Appendix E](#appendix-e) with the larger architecture. Open markers indicate incomplete replicate coverage.
-
-##### Task Performance {#large-model-task-performance}
-
-One extreme Astra Fixed error under R00 stretches the scale of the plot.
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-test-error.webp' | relative_url }}" alt="Test mean squared error by ablation profile for the large-model study" width="1440" height="724" loading="lazy" decoding="async">
-  <figcaption>Test mean squared error by ablation profile for the large-model study.</figcaption>
-</figure>
-
-##### Construction Cost {#large-model-cost}
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-construction-time.webp' | relative_url }}" alt="Model construction time by ablation profile for the large-model study" width="1440" height="770" loading="lazy" decoding="async">
-  <figcaption>Model construction time by ablation profile for the large-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-construction-tokens.webp' | relative_url }}" alt="Astra construction token usage by ablation profile for the large-model study" width="1440" height="767" loading="lazy" decoding="async">
-  <figcaption>Astra construction token usage by ablation profile for the large-model study.</figcaption>
-</figure>
-
-##### Wall-Clock Performance {#large-model-wall-clock}
-
-We used the same Intel Xeon Silver 4310 CPU and NVIDIA A30 GPU. The plots show device-resident calls and host round trips. Shading spans the lowest to highest instance mean.
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-cpu-latency.webp' | relative_url }}" alt="PyTorch single-input CPU latency by ablation profile for the large-model study" width="1439" height="725" loading="lazy" decoding="async">
-  <figcaption>PyTorch single-input CPU latency by ablation profile for the large-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-cuda-latency.webp' | relative_url }}" alt="PyTorch single-input GPU latency by ablation profile for the large-model study" width="1439" height="725" loading="lazy" decoding="async">
-  <figcaption>PyTorch single-input GPU latency by ablation profile for the large-model study.</figcaption>
-</figure>
-
-##### Network Topology {#large-model-topology}
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-width-depth.webp' | relative_url }}" alt="Network width and depth by ablation profile for the large-model study" width="1440" height="485" loading="lazy" decoding="async">
-  <figcaption>Network width and depth by ablation profile for the large-model study.</figcaption>
-</figure>
-
-<figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/large-model-ablation-architecture-size.webp' | relative_url }}" alt="Allocated parameters and network depth by ablation profile for the large-model study" width="1440" height="725" loading="lazy" decoding="async">
-  <figcaption>Allocated parameters and network depth by ablation profile for the large-model study.</figcaption>
-</figure>
-
-### Appendix H: Compiling a Runge–Kutta Solver into Weights {#appendix-h}
+### Appendix F: Compiling a Runge–Kutta Solver into Weights {#appendix-f}
 
 In 6 of the 45 trials, GPT-6 and GPT-6.3 Astra generated neteworks with 51-736 hidden layers.
 This was quite surprising, and after some analysis, it appears Astra compiled ODE solvers that use the Runga-Kutta method into the networks.

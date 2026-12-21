@@ -32,7 +32,7 @@ function methodsFor(data, scenario, dollars = false) {
       return [mode === 'fixed' ? generation + search : generation, latency];
     });
     if (!points.length) continue;
-    const name = mode === 'trained' ? 'Standard Training' : versions[model] + (mode === 'free' ? ' Free' : ' Fixed');
+    const name = mode === 'trained' ? 'Gradient-Based Training' : versions[model] + (mode === 'free' ? ' Free' : ' Fixed');
     const mean = index => points.reduce((sum, pair) => sum + pair[index], 0) / points.length;
     methods.push({ key, mode, name, trials: points, dollars, construction: mean(0), latency: mean(1) });
   }
@@ -59,7 +59,9 @@ function drawAxes(root, width, height, dollars) {
   // Keep the same scale in both views, including the slowest passing trial.
   const limit = dollars ? 1.25 : 210;
   const x = value => left + (right - left) * value / limit;
-  const lastTick = bottom - (width < 400 ? 53 : 40);
+  // Reserve one more line when the training label wraps on narrow plots.
+  const labelSpace = (width < 400 ? 53 : 40) + (width < 520 ? 18 : 0);
+  const lastTick = bottom - labelSpace;
   const y = latency => lastTick - Math.log(latency) / Math.log(40) * (lastTick - top);
   for (let value = 0; value <= limit; value += dollars ? .25 : 30) {
     const px = x(value);
@@ -214,7 +216,8 @@ function mount(figure, data) {
       point.method = method;
       const { label, title, value, dot } = point;
       const optimal = frontier.includes(method);
-      title.textContent = method.mode === 'trained' && width < 520 ? 'Training' : method.name;
+      title.textContent = method.mode === 'trained' && width < 520
+        ? method.name.replace(' Training', '\nTraining') : method.name;
       value.textContent = width < 400 && method.mode !== 'free'
         ? timing(method).replace(' · ', '\n') : timing(method);
       label.dataset.state = dot.dataset.state = optimal ? 'optimal' : 'dominated';
