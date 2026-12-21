@@ -39,7 +39,7 @@ Before we begin in full, I want to put up a big disclaimer: **we’re not trying
 ## The Experiment {#the-experiment}
 
 We asked GPT-6, GPT-6.2, and GPT-6.3 Astra to construct neural networks that approximate the solution of an ordinary differential equation (ODE).
-We evaluate one benchmark: [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator), which is described by the following equations:
+Our sole benchmark is the [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator), which is governed by the following equations:
 
 $$
 \dot{x}=v,\qquad \dot{v}=-x-\mu(x^2-1)v,
@@ -1296,8 +1296,7 @@ This was quite surprising, and after some analysis, it appears Astra compiled OD
 If we disallow Astra to generate examples, then it does this in 43 of the 45 trials, since it's difficult to construct a network that directly approximates the endpoint map when you can't even generate examples to construct the endpoint map offline.
 
 <figure class="post-figure">
-{% include runge-kutta-construction.html %}
-  <figcaption>Network diagram showing how the representative Astra Free construction solves the van der Pol equation.</figcaption>
+  <img src="{{ '/assets/weight-space-programming/astra-runge-kutta.svg' | relative_url }}" alt="Astra Free maps position and velocity to Liénard coordinates, advances the state through 105 Runge–Kutta steps, then converts back to position and velocity. Each step uses four hidden layers, for 420 layers of time integration." width="720" height="251" loading="lazy" decoding="async">
 </figure>
 
 The broad structure is
@@ -1334,60 +1333,59 @@ $$
 \end{align*}
 $$
 
-Now, what did we gain from futzing around with these symbols?  In the original formulation, we would need to approximate a function involving $$x^2 v$$ (occurs in the RHS of $$\dot{v}$$ in the original formulation), and the best trick Astra found for approximating this function still required a much wider network than what is required for approximating $$x^3$$ (occurs in the RHS of $$\dot{x}$$ in the new formulation).  So Astra added a few extra layers to perform this transformation, in exchange for less width.
-
-The main trick in implementing this transform in neurons is approximating the cubic term $$x^3$$, which Astra did by using ReLUs to construct splines.  Conceptually, you use the thresholding mechanism of ReLUs to produce a grid of evenly spaced simple piecewise-linear functions, called *hinges*.  Each neuron sits at a point on the grid, and from left to right, the $$i$$th neuron is responsible for correcting all prior neurons’ contributions (i.e., from neuron $$1$$ to $$i-1$$).
-
-{% include relu-hinges.html %}
-
-{% include post-todo.html text="Do a final pass where we get rid of any dead visualizations and appendices. Like a dead code analysis." %}
-
-In the first layer of the coordinate transform, Astra passes $$x$$ and $$v$$ through while also constructing a neuron for each hinge. To carry signed values through ReLU, it adds $$10$$ to the state channels and subtracts the offset inside the later affine calculations. So after the first layer, we have
+Now, what did we gain from futzing around with these symbols?
+In the original formulation, we needed to approximate a function of two variables, $$x^2v$$ (occurs in the RHS of $$\dot{v}$$ in 
+the original formulation).
+In the new formulation, the only nonlinear function we need to approximate is
 
 $$
-(x+10, v+10, \text{ReLU}(x-t_1), \text{ReLU}(x-t_2), \ldots),
+F(x) = \mu(x^3/3-x),
 $$
 
-where each $$t_i$$ sets the point at which that spline component becomes active.  In the second layer, Astra combines the hinges into a piecewise-linear approximation of $$F(x) = \mu(x^3/3 - x)$$:
+which is a function of one variable.
+And as we saw [in the main text](#projection-and-spline), Astra is quite good at approximating functions of one variable using ReLU neurons.
+So Astra spends a few extra layers performing a coordinate transformation in exchange for having to approximate just one univariate cubic function at each derivative evaluation, which allows for narrower layers.
+
+Let $$S(x)$$ denote Astra's piecewise-linear approximation of $$F(x)$$. Astra uses two layers to perform the coordinate transformation, computing
 
 $$
-S(x) = b+ax+\sum_j c_j \text{ReLU}(x-t_j).
+(x,v)\longmapsto(x,v+S(x)).
 $$
 
-The second layer uses that spline to compute $$\hat y=v+S(x)$$. It carries the transformed state as $$(x+10,\hat y+10)$$.
+One small implementation detail is that, to pass signed quantities through ReLU activations, Astra adds 10 to each state variable and accounts for this offset in subsequent affine transformations. We'll omit these offsets in the equations below for simplicity.
 
-The end of the network inverts this transformation analogously.
-
-**Runge-Kutta Blocks.**
-The meat of the computation is in the repeated blocks approximating Runge-Kutta steps in the middle of the network.  If you’re not familiar with Runge-Kutta, it’s basically the Euler method with extra steps.  The network in this example uses 105 second-order Runge-Kutta steps.
-
-Recall, in Liénard coordinates, the derivatives for $$x$$ and $$y$$ are $$\dot{x} = y - F(x)$$ and $$\dot{y}=-x$$.  In second-order Runge-Kutta, at step $$n$$, we evaluate the slope at our current position $$(x, y)$$, as we do in the Euler method, but first we use that slope to take a step that is half of the step size $$h$$, arriving at midpoints $$(x_{\text{mid}}, y_{\text{mid}})$$:
-
-$$
-x_{\text{mid}}=x+\frac{h}{2}(y - F(x)), \qquad
-y_{\text{mid}} = y-\frac{h}{2}x
-$$
-
-Then we evaluate the slope at the midpoint, go back to the starting state, and use the midpoint slope to perform the full step:
+**Runge–Kutta Blocks.**
+The meat of the computation is in the repeated blocks implementing Runge–Kutta steps in the middle of the network.
+If you're not familiar with Runge–Kutta methods, the particular variant Astra uses here is a small modification to Euler's method.
+In Euler's method, we evaluate the derivative at our current state and use it to advance the state by one time step.
+In the second-order Runge–Kutta method Astra uses, we first take an Euler step with half the timestep:
 
 $$
-x_{\text{next}}=x+h(y_{\text{mid}} - F(x_{\text{mid}})), \qquad
-y_{\text{next}} = y-hx_{\text{mid}}
+x_{\text{mid}}=x+\frac{h}{2}(y-S(x)), \qquad
+y_{\text{mid}}=y-\frac{h}{2}x.
 $$
 
-Now, to implement this procedure in weights, we again approximate $$F(x)$$ with a spline $$S(x)$$.  In the first layer of each Runge-Kutta block, we carry through $$x$$ and $$y$$ while we set up the hinges to compute $$S(x)$$, as we did for the coordinate transform.  In the second layer, we build the midpoint by combining the hinges to compute $$S(x)$$ and evaluating the midpoint formula:
+Then we evaluate the derivative at this midpoint and use it to advance the original state by a full time step.
 
 $$
-x_{\text{mid}}=x+ \frac{h}{2}(y - S(x)), \qquad y_{\text{mid}} = y - \frac{h}{2}x
+x_{\text{next}}=x+h(y_{\text{mid}}-S(x_{\text{mid}})), \qquad
+y_{\text{next}}=y-hx_{\text{mid}}.
 $$
 
-In the third layer, we then carry through $$x$$, $$y$$, $$x_{\text{mid}}$$, and $$y_{\text{mid}}$$, and set up hinges to compute $$S(x_{\text{mid}})$$ in the next layer.  In the fourth layer, we then combine the hinges and compute
+How many layers does it take to implement one of these steps?
+Notice that, aside from the two evaluations of $$S$$, every operation in these equations is affine.
+This means that Astra can incorporate all of the arithmetic surrounding each spline evaluation into the weights and biases of the layers implementing that spline.
+The first two layers compute the midpoint, carrying along the original state, and the next two layers compute the updated state.
+So each Runge–Kutta step costs us four hidden layers.
+
+Astra repeats this block 105 times with $$h=5/105$$, then applies the inverse coordinate transformation to recover the final position and velocity,
 
 $$
-x_{\text{next}} = x+h(y_{\text{mid}} - S(x_{\text{mid}})),\qquad y_{\text{next}} = y - hx_{\text{mid}}
+(\hat{x}_5,\hat{v}_5)=(x,y-S(x)).
 $$
 
-And that’s it.  Astra repeats this block with $$h=5/105$$ to reach the final simulation time for the ODE.
+And now we can see why these networks are so deep.
+They're repeating the same computation over and over.
 
 </details>
 

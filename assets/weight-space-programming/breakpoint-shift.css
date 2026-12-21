@@ -32,8 +32,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
 }
-#breakpoint-shift .bs-original { --bs-line: var(--bs-blue); }
-#breakpoint-shift .bs-shifted { --bs-line: var(--bs-orange); }
+#breakpoint-shift .bs-original { --bs-line: var(--bs-orange); }
+#breakpoint-shift .bs-shifted { --bs-line: var(--bs-blue); }
 #breakpoint-shift .bs-columns .bs-key { font-weight: bold; }
 #breakpoint-shift .bs-line {
   position: relative;
@@ -60,7 +60,7 @@
 #breakpoint-shift .bs-control { margin-top: 10px; padding-top: 12px; border-top: 1px solid #dce3eb; }
 #breakpoint-shift .bs-row { justify-content: space-between; }
 #breakpoint-shift [data-gain], #breakpoint-shift [data-delta] { font-weight: bold; }
-#bs-shift { display: block; width: 100%; height: 26px; margin: 0; accent-color: var(--bs-orange); cursor: pointer; }
+#bs-shift { display: block; width: 100%; height: 26px; margin: 0; accent-color: var(--bs-blue); cursor: pointer; }
 #bs-shift:focus-visible { outline: 2px solid var(--bs-blue); outline-offset: 2px; }
 #breakpoint-shift .bs-scale {
   display: grid;
