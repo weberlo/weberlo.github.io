@@ -12,9 +12,13 @@ excerpt: "We asked Astra to construct neural networks that solve an ODE without 
 
 **<span aria-hidden="true">🤏</span> TL;DR**
 
-We asked GPT-6 Astra to generate neural networks that simulate an ODE without training, and found it only achieved low mean error when it chose its own architectures, using $$\mathord{\approx} 70$$ times as many layers as our trained MLPs.  When prompted to target the architecture we used for training, Astra-generated networks achieved test errors that were multiple orders of magnitude worse.
+We asked Astra to generate neural networks that simulate an ODE without training and found that the results improved with each minor version, and only GPT-6.2 and 6.3 Astra produced results competitive with standard gradient-based training.
+GPT-6.2 and 6.3 Astra were $$1.23\times$$ and $$1.16\times$$ slower, respectively, than the fastest network found with gradient-based training.
+However, the architecture search required by gradient-based training costs $$12\times$$ more than 6.3 Astra, suggesting hybrid methods as a promising approach.
+For example, if we use the fastest network produced by Astra as an initialization for gradient-based training, it achieves $$15\%$$ lower test MSE than networks trained from random initialization.
 
-We analyzed the constructions Astra used and found that, for the networks it generated that matched the error of the trained MLPs, it had compiled an ODE solver into the model weights.
+We analyzed the constructions Astra used and found that the fastest networks exploited the same mathematics as CT scans to implement the target function using a single hidden layer.
+In other constructions, Astra compiled ODE solvers into the weights using a number of hidden layers ranging from 51 to 736!
 
 </div>
 
@@ -36,7 +40,7 @@ Read [my group's survey paper](https://dl.acm.org/doi/10.1145/3486607.3486748) i
 
 Before we begin in full, I want to put up a big disclaimer: **we’re not trying to achieve wall-clock speedups over the program we compile in this post**.  We’re going to look at a small-scale benchmark that serves as a microcosm of the setting where neural surrogates achieve speedups over programs, but the chief goal of this post is to assess the ability and cost-effectiveness of Astra for generating weights, a technique we'll refer to as *agentic compilation*.
 
-## The Experiment {#the-experiment}
+## Agentic Compilation {#the-experiment}
 
 We asked GPT-6, GPT-6.2, and GPT-6.3 Astra to construct neural networks that approximate the solution of an ordinary differential equation (ODE).
 Our sole benchmark is the [the van der Pol oscillator](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator), which is governed by the following equations:
@@ -52,16 +56,16 @@ It was originally created to model vacuum tube triode circuits in early radios.
 <figure class="post-figure oscillator-figure" id="shape-of-motion">
   <div class="oscillator" data-oscillator role="group" aria-labelledby="oscillator-title" hidden>
     <strong class="oscillator-title" id="oscillator-title">Van der Pol Oscillator Visualization</strong>
+    <div class="oscillator-start-info">
+      <span>Drag the starting point to visualize the result of different initial conditions.</span>
+      <output id="oscillator-start-state" aria-atomic="true">\(x_0 = {}\)<span data-start-x>1.50</span>, \(v_0 = {}\)<span data-start-v>0.00</span></output>
+    </div>
     <div class="oscillator-instances" data-instances role="group" aria-label="Visible oscillator trajectories"></div>
     <div class="oscillator-chart">
       <canvas role="img" aria-label="Phase-space plot of position x horizontally and velocity v vertically. Colored dots show the five oscillators at the selected time."></canvas>
       <span class="oscillator-start" data-start aria-hidden="true"></span>
       <span class="oscillator-axis oscillator-axis-v" aria-hidden="true">Velocity \(v\)</span>
       <span class="oscillator-axis oscillator-axis-x" aria-hidden="true">Position \(x\)</span>
-    </div>
-    <div class="oscillator-start-info">
-      <span>Drag the starting point to visualize the result of different initial conditions.</span>
-      <output id="oscillator-start-state" aria-atomic="true">\(x_0 = {}\)<span data-start-x>1.50</span>, \(v_0 = {}\)<span data-start-v>0.00</span></output>
     </div>
     <div class="oscillator-controls">
       <button type="button" data-play>Play</button>
@@ -82,19 +86,17 @@ The interface for the neural networks we construct is that each network takes an
 We sampled initial states uniformly from $$[-2,2]^2$$.
 More details in [Appendix A](#appendix-a).
 
-### Methodology
-
+<!-- ### Methodology -->
 We asked each version of Astra to construct the fastest ReLU MLP it could with validation MSE at most $$10^{-5}$$.
 It had to compute the weights directly, without gradient descent, regression, or other numerical fitting, and it could ask us to evaluate up to five candidates per trial.
 [Appendix C](#appendix-c) describes the selection rule and [Appendix D](#appendix-d) gives the prompts.
 
 <!-- We ran three trials per value of $$\mu$$ for each Astra version. All 45 trials produced an eligible network. We froze the selections before evaluating them on the test set. GPT-6 met the target on 14 of 15 trials. GPT-6.2 and GPT-6.3 each met it on all 15. The one miss, at $$\mu=0.387$$, had a test MSE of $$4.5\times10^{-4}$$. We include it in the table. -->
 
-We also timed two C implementations of the program that generates the reference answers. The original uses 1,000 steps of fourth-order Runge–Kutta (RK4). Then as a comparison point to the generated surrogates, we constructed an accuracy-matched version that uses the fewest steps while still achieving a test MSE $$\leq 10^{-5}$$ for all five values of $$\mu$$. It uses 14 steps. [Appendix E](#appendix-e) describes the timing protocol and how we selected the step count.
+We also timed two C implementations of the program that generates the reference answers. The original uses 1,000 steps of fourth-order Runge–Kutta (RK4). Then as a comparison point to the generated surrogates, we constructed an accuracy-matched version that uses the fewest steps while still achieving a test MSE $$\leq 10^{-5}$$ for all five values of $$\mu$$. [Appendix E](#appendix-e) describes the timing protocol and how we selected the step count.
 
-### Results
-
-The results are that GPT-6 Astra satisfied the accuracy constraint in all but one trial we ran, and GPT-6.2 and GPT-6.3 Astra satisfied the accuracy constraint in all trials we ran!
+**Results.**
+GPT-6 Astra satisfied the accuracy constraint in all but one trial we ran, and GPT-6.2 and GPT-6.3 Astra satisfied the accuracy constraint in all trials we ran!
 <!-- -We timed these networks using a C runtime and, for reference, compared it to the run time of the C program we calculate MSE against.
 -This program uses 1000 steps of fourth-order Runge-Kutta (RK4), so we also time a version that uses as few steps as possible while still clearing $$\leq 10^{-5}$$ test error
 . -->
@@ -248,6 +250,10 @@ If we exclude the cost of architecture search, gradient-based training is $$\mat
 This result suggests that hybrid approaches could dominate.
 For example, we could let an agent choose the architecture and then use gradient-based training to learn the weights, we could use Astra to identify an upper bound on the architecture size you need to search, or we could even use the weights produced by Astra as an initialization for gradient-based training.
 We call the last approach *agentic initialization*.
+
+<figure class="post-figure">
+  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/agentic-initialization.svg' | relative_url }}" alt="Both runs use GPT-6.3 Astra’s 2 → 212 → 2 ReLU network. One starts with Astra’s weights and the other with random weights. Both train with AdamW for 5,000 epochs." width="720" height="408" loading="lazy" decoding="async">
+</figure>
 
 **Agentic Initialization.**
 We evaluated agentic initialization with the width-212 network GPT-6.3 Astra built for $$\mu = 0.344$$.
