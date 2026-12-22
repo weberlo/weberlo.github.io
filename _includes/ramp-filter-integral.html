@@ -57,10 +57,10 @@
       <svg id="rfi-result" class="rf-chart" role="img" aria-label="The partial and complete ramp-filtered profiles"></svg>
       <div class="rf-values rf-summary" aria-live="polite" aria-atomic="true">
         <span>Offset <i>s</i> &nbsp;<span id="rfi-at"></span></span>
-        <span class="rf-pos">Full integral <i>g</i>(<i>s</i>) &nbsp;<strong id="rfi-net"></strong></span>
+        <span class="rf-pos">Full integral \(P_0^{\text{filtered}}(s)\) &nbsp;<strong id="rfi-net"></strong></span>
       </div>
     </div>
   </div>
-  <figcaption>At the selected offset \(s\), the three signed areas add up to \(g_0(s)\). The dashed curve shows the integral up to distance \(t\) for every offset. The solid curve includes the rest of the integral. Beyond \(t=4\), both neighbors are zero, but the center term \(2P_0(s)\) can still contribute.</figcaption>
+  <figcaption>At the selected offset \(s\), the three signed areas add up to \(P_0^{\text{filtered}}(s)\). The dashed curve shows the integral up to distance \(t\) for every offset. The solid curve includes the rest of the integral. Beyond \(t=4\), both neighbors are zero, but the center term \(2P_0(s)\) can still contribute.</figcaption>
 </figure>
 <script type="module" src="{{ '/assets/weight-space-programming/ramp-filter-integral.js' | relative_url }}"></script>

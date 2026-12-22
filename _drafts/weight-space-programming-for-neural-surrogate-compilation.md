@@ -328,6 +328,16 @@ We looked through the programs Astra wrote to generate its weights and identifie
 </div>
 </figure>
 
+<figure class="post-figure" id="astra-construction-methods">
+  <img src="{{ '/assets/weight-space-programming/surrogate-compilation/construction-methods.svg' | relative_url }}" alt="Four construction methods. A triangle assigns 40%, 35%, and 25% of the weight to its vertices. Two different ridge constructions produce the same dome. A sequence of ten steps traces the oscillator’s motion." width="832" height="568" loading="lazy" decoding="async">
+  <figcaption>
+    <strong>A.</strong> The network blends the simulated endpoints at three vertices according to where the input falls inside the triangle.
+    <strong>B.</strong> Adding two polynomial ridges, one varying with position and the other with velocity, gives the simple dome shown here.
+    <strong>C.</strong> To reconstruct the same dome, we integrate along parallel lines at many angles and filter each projection. The network adds the resulting ridges.
+    <strong>D.</strong> During inference, each group of layers advances the oscillator by one time step.
+  </figcaption>
+</figure>
+
 The function we want our neural surrogate to approximate is the *endpoint map*.
 For a fixed value of $$\mu$$, the endpoint map $$F: [-2,2]^2 \to \mathbb{R}^2$$ takes an initial state $$(x_0,v_0)$$ and returns the oscillator's state $$F(x_0,v_0)=(x_5,v_5)$$ five time units later.
 We'll write $$F_x$$ for the final position and $$F_v$$ for the final velocity.
@@ -343,18 +353,24 @@ We're about to see how Astra did it.
 
 #### Radon Ridge Decomposition
 
-The core idea behind GPT-6.3 Astra's construction is the same idea that enables CT scans: the [Radon transform](https://en.wikipedia.org/wiki/Radon_transform).
+<!-- Let's start our discussion of 6.3 Astra's approach by considering a naive approach first. -->
+Let's start our discussion of 6.3 Astra's approach by considering a naive approach first.
+If our goal is to approximate the endpoint map---which varies in both $$x$$ and $$v$$---then why not perform a direct approximation of this multivariate function?
+
+<!-- The core idea behind GPT-6.3 Astra's construction is the same idea that enables CT scans: the [Radon transform](https://en.wikipedia.org/wiki/Radon_transform).
 In a CT scan, one recovers a 3D image from many 2D x-rays taken at different angles.
 Similarly, Astra decomposes the task of approximating the endpoint map---which varies in both $$x$$ and $$v$$---into the task of approximating many one-dimensional projections of the endpoint map.
 Now, why would it do this?
-Why not use a more direct approximation of the 2D function?
+Why not use a more direct approximation of the 2D function? -->
 
-**An Uninspired Approach.**
+**A Naive Approach.**
 That's what GPT-6 did, and it corresponds to the "triangular-grid interpolation" construction method in the table above.
 In this approach, Astra first approximates the endpoint map offline by dividing the input region $$[-2, 2]^2$$ into a grid of evenly spaced points, then for each grid point, it simulates the ODE forward to obtain the final state.
+
 Now, say you want to know the final state for an initial condition $$(x, v)$$ that is between grid points.
 First, you split each square in the grid along a diagonal, so you now have triangles.
 Whichever triangle $$(x,v)$$ lands in, you interpolate the output values at its three vertices using the barycentric coordinates of $$(x,v)$$.
+
 One way of conceptualizing this interpolation operation is to first suppose that each vertex has an associated [hat function](https://cseweb.ucsd.edu/~alchern/teaching/cse270_wi24/5-1FiniteElementExteriorCalculus.pdf#page=5), which evaluates to one at that vertex's coordinates and falls linearly to zero at its neighbors.
 If we just evaluate those hat functions at $$(x,v)$$ and sum up the results, then it's equivalent to interpolating with barycentric coordinates.
 To implement this approach in weights, Astra uses two hidden layers to evaluate these hat functions, then the final layer computes the weighted sum of the endpoint map's values, to give the interpolated output value.
@@ -362,8 +378,7 @@ To implement this approach in weights, Astra uses two hidden layers to evaluate 
 **Aligning With The Natural Computation Structure.**
 This approach works, but there are a few problems: (1) creating a hat function for each grid point uses a lot of neurons, which increases network width, and (2) evaluating these hat functions seems to require two hidden layers; we want a single hidden layer.
 GPT-6.2 and 6.3 Astra achieved this goal by working backwards from the computation structure of a ReLU MLP.
-For simplicity, let's start with just the final position $$x_5=F_x(x,v)$$, where $$(x,v)$$ is shorthand for the initial state $$(x_0,v_0)$$.
-Look at the computation that a ReLU MLP with a single hidden layer performs to compute the final position:
+For simplicity, let's start by looking at how a ReLU MLP with a single hidden layer computes the final position $$x_5=F_x(x,v)$$:
 
 $$
 \hat{x}_5 = b + \sum_{i=1}^n c_i \operatorname{ReLU}(a_i x + b_i v + d_i),
@@ -374,145 +389,49 @@ We can view the expression $$a_i x + b_i v$$ as being a projection $$s = a_i x +
 So each hidden neuron is computing a projection, followed by a one-dimensional function $$\operatorname{ReLU}(s + d_i)$$.
 
 Now suppose three neurons have identical incoming weights, so they all compute the projection $$s = ax + bv$$, but they have different biases and outgoing weights.
-Together, they compute
+Together, they compute a one-dimensional piecewise-linear function $$\phi(s)$$ with three breakpoints:
 
 $$
 \phi(s) = c_1\operatorname{ReLU}(s+d_1) + c_2\operatorname{ReLU}(s+d_2) + c_3\operatorname{ReLU}(s+d_3).
 $$
 
-This is just a one-dimensional piecewise-linear function with three breakpoints.
 The bias $$d_i$$ for each neuron determines where each breakpoint is placed and, in the regions where neuron $$i$$ is active, its outgoing weight $$c_i$$ contributes to the slope in that region.
 
 {% include projection-and-spline.html %}
 
 {% include post-todo.html text="Make sure $$s$$ and $$q$$ notation is consistent with figure above and notation below." %}
 
-Now imagine we have $$k$$ groups of neurons, each group sharing a different projection $$s_i = a_i x + b_i v$$.
-Our network computes something like
+Now imagine we have $$k$$ groups of neurons, each group sharing a different projection $$s_j = a_j x + b_j v$$.
+Our network's computation looks like
 
 $$
-\hat x_5 = \sum_{i=1}^k \phi_i(s_i)
+\hat x_5 = \sum_{j=1}^k \phi_j(s_j)
 $$
 
 <!-- \hat x_5 = \phi_1(s_1)+\phi_2(s_2)+\phi_3(s_3)+\cdots. -->
 
-So Astra reasoned that if it can mathematically decompose the endpoint map into a sum of one-dimensional functions along different projections, then it immediately knows how to express that decomposition as a neural network.
+So Astra reasoned that if it can mathematically decompose the endpoint map into a sum of one-dimensional piecewise-linear functions along different projections, then it immediately knows how to express that decomposition as a neural network.
 And because every neuron operates directly on the original input, the entire construction fits into one hidden layer.
 
-**The Radon Transform.**
-Now let's take a closer look at the Radon transform to see why it fits so cleanly into this computation structure.
-For now, let's set aside the oscillator and consider a smooth scalar-valued function $$f(x,y)$$ that vanishes outside a bounded region of the plane.
-The Radon transform gives us a collection of one-dimensional projections of $$f$$.
-To compute a projection $$P_\theta$$, we choose an angle $$\theta \in [0, \pi)$$ that determines two perpendicular unit vectors
+**Finding the One-Dimensional Functions.**
+It turns out there's a well-established mathematical technique for decomposing a multivariate function into a sum of univariate functions evaluated along different projections. It's the same technique used to reconstruct images from CT scans.
+Using a technique called *filtered backprojection*, Astra obtains an approximation offline of the form
 
-$$
-  u_\theta = \begin{pmatrix}
-    \cos \theta \\
-    \sin \theta
-  \end{pmatrix},
-  \qquad
-  u_\theta^\perp = \begin{pmatrix}
-    -\sin \theta \\
-    \cos \theta
-  \end{pmatrix}.
-$$
+$$F_x(x,v)\approx\sum_{j=1}^{13}g_j(x\cos\theta_j+v\sin\theta_j).$$
 
-As in the MLP, $$s$$ tells us how far along the chosen direction $$u_\theta$$ a point projects. Holding $$s$$ fixed and varying $$q$$ traces a line perpendicular to $$u_\theta$$.
-To compute $$P_\theta(s)$$ for a given $$s$$, we integrate $$f$$ along that line.
+Each $$g_j$$ is a function of a single variable.
+If you're not familiar with the Radon transform or filtered backprojection, we've put together a nice pedagogy for it in [Appendix G](#appendix-g).
+Now all Astra has to do is approximate each of these one-dimensional functions with a collection of ReLU neurons.
 
-$$
-P_\theta(s) = \int_{-\infty}^\infty f(s u_\theta + qu_\theta^\perp) dq.
-$$
+<!-- In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all ridge functions, so we approximate this integral.
+Astra chose to use 13 different angles $$\theta_j = \frac{(j-1)\pi}{13}$$ for $$1 \leq j \leq 13$$, yielding the Riemann sum -->
 
-<!-- The collection of line integrals over all $$\theta$$ is the Radon transform of $$f$$. -->
-The collection of projections $$P_\theta$$ over all $$\theta \in [0,\pi)$$ is the Radon transform of $$f$$.
-Each $$P_\theta$$ is a function of one variable, $$s$$.
-To use these line integrals to reconstruct $$f$$, we first lift each $$P_\theta(s)$$ to a two-dimensional *ridge function* $$R_\theta(x, y)$$, where we assign the same value to every input whose projection onto $$u_\theta$$ is $$s$$:
-<!-- every input perpendicular to the line $$s$$ that we projected onto: -->
-
-$$
-R_\theta(x, y) = P_\theta\left(u_\theta^\top \begin{pmatrix} x \\ y \end{pmatrix} \right).
-$$
-
-{% include line-integral.html %}
-
-To develop some intuition for how we might reconstruct the original function from these projections, suppose that our original function consists of a single narrow peak, and that we don't know where that peak is located.
-
-Suppose we first compute the projection at $$\theta=0$$, corresponding to vertical line integrals. By looking at where the resulting one-dimensional function peaks, we can infer the $$x$$ coordinate of the original peak.
-However, we've lost all information about its $$y$$ coordinate.
-Similarly, if we compute the projection at $$\theta=\pi/2$$, we can infer the $$y$$ coordinate of the peak, but we've lost all information about its $$x$$ coordinate.
-Together, these two projections tell us exactly where the peak is!
-
-So one way to identify the location of the original peak is to add the two ridge functions together and see where the resulting function is largest.
-What happens if we introduce more projection angles?
-Each additional ridge function produces another stripe passing through the original peak.
-At the location of the peak, all of these stripes reinforce one another.
-Everywhere else, only a fraction of them do.
-
-{% include locating-a-peak.html %}
-
-This suggests a strategy for approximately reconstructing the original function.
-Take projections at many different angles, lift them into ridge functions, and sum them together.
-This operation is called *backprojection*:
-
-$$
-\tilde f(x,y)=\frac{1}{2\pi}\int_0^\pi R_\theta(x,y)\,d\theta.
-$$
-
-In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all ridge functions, so we approximate this integral.
-Astra chose to use 13 different angles $$\theta_j = \frac{(j-1)\pi}{13}$$ for $$1 \leq j \leq 13$$, yielding the Riemann sum
-
-$$
+<!-- $$
 \begin{align*}
 \tilde f(x,y) & \approx \frac{1}{2\pi}\sum_{j=1}^{13} R_{\theta_j}(x, y) \frac{\pi}{13} \\
        & = \frac{1}{26}\sum_{j=1}^{13} R_{\theta_j}(x, y).
 \end{align*}
 $$
-
-**Ramp Filtering.**
-There's just one problem.
-If we look again at the case above where there is a single narrow peak, although we've correctly identified the location of the original peak, we've also assigned positive values to points surrounding it.
-Each stripe in a ridge function contributes brightness along its entire length, and those contributions don't disappear simply because we add more ridge functions with stripes at different angles.
-As a result, we recover a blurry version of the original function.
-
-How do we fix this?
-What we'd like is for each ridge function to make a large positive contribution wherever a peak actually exists, while also making negative contributions that cancel out the blur introduced by the other ridge functions.
-It turns out there's a mathematical operation we can apply to each one-dimensional projection independently that accomplishes exactly this.
-It's called the *ramp filter*.
-
-The effect of the ramp filter is to sharpen the peaks in our projections and introduce negative values around them, producing filtered projections $$g_\theta$$ from each original projection $$P_\theta$$.
-When we backproject these filtered projections, the negative contributions will cancel the unwanted positive contributions that previously caused the blur.
-Mathematically, we express the ramp filter as an integral that compares the current point to all other points, weighted by their proximity to the current point:
-
-$$
-g_\theta(s)=
-\frac{1}{\pi}
-\int_0^\infty
-\frac{
-2P_\theta(s)-P_\theta(s+t)-P_\theta(s-t)
-}{t^2}\,dt.
-$$
-
-The $$\frac{1}{\pi}$$ factor is a normalization constant that ensures the reconstructed function has the correct scale.
-The corresponding filtered ridge functions $$R_\theta^{\text{filtered}}(x, y)$$ are defined as
-
-$$
-R_\theta^{\text{filtered}}(x, y) = g_\theta\left(u_\theta^\top\begin{pmatrix}x \\ y \end{pmatrix}\right).
-$$
-
-{% include ramp-filter-integral.html %}
-
-Remarkably, the cancellation introduced by ramp filtering is exact in the continuous case.
-We can therefore reconstruct our original function using
-
-$$
-f(x,y)=\frac{1}{2\pi}\int_0^\pi
-R_\theta^{\text{filtered}}(x, y)\,d\theta.
-$$
-
-This procedure is called *filtered backprojection*.
-And the discretized form is
-<!-- In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all of these ridge functions, so Astra chose 13 equally spaced angles $$\theta_j = \frac{(j-1)\pi}{13}$$ for $$j=1,\ldots,13$$, yielding the Riemann sum -->
 
 $$
 \begin{aligned}
@@ -525,10 +444,6 @@ R_{\theta_j}^{\text{filtered}}(x, y).
 \end{aligned}
 $$
 
-{% include post-todo.html text="It doesn't make sense that we're giving the discretized sum here for the van der pol oscillator when we said earlier that we're considering a generic function." %}
-
-{% include ramp-filtering.html %}
-
 Recall that our goal is to align the computational structure of filtered backprojection with the computational structure of a ReLU MLP, and we now have the machinery to do so.
 
 $$
@@ -537,46 +452,18 @@ f(x,y)
 &\approx \frac{1}{26}\sum_{j=1}^{13}
 R_{\theta_j}^{\text{filtered}}(x,y)\\[6pt]
 &=\sum_{j=1}^{13}
-\frac{g_{\theta_j}(x\cos\theta_j+y\sin\theta_j)}{26}\\[6pt]
-&=\sum_{j=1}^{13}\phi_j(s_j),
+\frac{P_{\theta_j}^{\text{filtered}}(x\cos\theta_j+y\sin\theta_j)}{26}\\[6pt]
+&=\sum_{j=1}^{13}g_j(s_j),
 \end{aligned}
 $$
 
-{% include post-todo.html text="We shouldn't use the notation $$\phi_j$$ yet because we haven't shown that these are piecewise-linear functions yet." %}
+{% include post-todo.html text="We shouldn't use the notation $$\phi_j$$ yet because we haven't shown that these are piecewise-linear functions yet." %} -->
 
-where $$\phi_j(s) = \frac{g_{\theta_j}(s)}{26}$$ is a function of one variable.
+<!-- where $$g_j(s) = \frac{P_{\theta_j}^{\text{filtered}}(s)}{26}$$ is a function of one variable.
 All that remains is to approximate each of these 13 one-dimensional functions with a piecewise-linear function and translate those into ReLU weights.
 
 {% include post-todo.html text="The natural next section here should be about piecewise-linear approximation, so think about whether we need to have the smoothing the line integral domain section next." %}
-
-<!-- #### From Filtered Projections to Neural Network Weights -->
-
-**Smoothing The Line Integral Domain.**
-Let's return to the van der Pol oscillator. The second coordinate $$y$$ now represents the initial velocity $$v$$. To predict final position, we apply the construction above to $$f(x,v)=F_x(x,v)$$ on the square $$[-2,2]^2$$.
-There's one practical detail we need to address.
-Our definition of the Radon transform involves taking line integrals over an infinite domain.
-How are we supposed to do that?
-
-One solution is to simply define the endpoint map to be zero everywhere outside the square $$[-2,2]^2$$.
-Unfortunately, this introduces discontinuities along the boundary of the square. Recall that the ramp filter compares neighboring values and weights their differences by the inverse square of their distance. At a discontinuity, two arbitrarily close points can have substantially different values, causing the filtered projection to grow arbitrarily large near the discontinuity. Since we ultimately want to approximate these filtered projections with as few piecewise-linear segments as possible, we'd like to avoid introducing such features.
-
-Instead, Astra extends the endpoint map beyond the square and smoothly tapers it to zero.
-Specifically, it multiplies the endpoint map by a radially symmetric function that is one within a radius of $$2.85$$ and falls smoothly to zero at a radius of $$4$$.
-Since the corners of our square lie at a distance of $$2\sqrt{2}\approx2.83$$ from the origin, this modification leaves the endpoint map unchanged throughout the region we care about.
-
-Astra then numerically computes the line integrals and applies the ramp filter for each of its 13 chosen angles.
-At this point, Astra has 13 one-dimensional functions, each represented by a collection of sampled values.
-
-<!-- **Where should we put the neurons?** -->
-<!-- **Piecewise-Linear Approximation With Neurons.** -->
-<!-- A single ReLU neuron implements a piecewise-linear function with two linear segments; we can change the slope of that function by changing its outgoing weight, and we can change the point where the function activates by changing the neuron's bias.
-By adding the results of many ReLU neurons, one can implement piecewise-linear functions with an arbitrary number of segments.
-So we can approximate these 13 one-dimensional functions using collections of neurons that implement piecewise-linear functions.
-
-{% include relu-neurons.html %}
-
-Try changing the outgoing weight of neuron 1 in the visualization above. Notice that this changes the slope of both segments to the right of its breakpoint. Now try changing the outgoing weight of neuron 2. This changes the slope of only the last segment.
-Why the difference? Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. The slope of any particular segment is therefore the sum of the outgoing weights of all neurons active on that segment. -->
+ -->
 
 **Piecewise-Linear Approximation With Neurons.**
 Earlier, we saw how a collection of ReLU neurons can implement a piecewise-linear function. Astra now faces the inverse problem. Given a piecewise-linear approximation of each of its 13 one-dimensional functions, how should it set the weights of the neurons?
@@ -587,7 +474,7 @@ More generally, suppose our piecewise-linear approximation of the filtered proje
 We can express it exactly as
 
 $$
-\hat g_{\theta_j}(s)
+\phi_j(s)
 =
 b_j+m_{0,j}s+
 \sum_{i=1}^{n_j}
@@ -609,8 +496,6 @@ Substituting $$s_j=x\cos\theta_j+v\sin\theta_j$$, we obtain a recipe for constru
 
 </div>
 
-Here we've absorbed the factor of $$1/26$$ from our reconstruction formula into the piecewise-linear functions.
-
 **Efficient Piecewise-Linear Approximation.**
 But how do we allocate neurons towards this piecewise-linear approximation?
 The simplest approach would be to choose a collection of evenly spaced points along the function and connect adjacent points with straight lines.
@@ -626,13 +511,13 @@ Astra makes two observations:
 Combining these two observations, Astra derives the following expression for the density of breakpoints along each filtered projection:
 
 $$
-\rho_\theta(s)\propto
+\rho_j(s)\propto
 \left(
-p_\theta(s)|g_\theta''(s)|^2
+p_j(s)|g_j''(s)|^2
 \right)^{1/5},
 $$
 
-where $$p_\theta(s)$$ is the probability density of the projected input $$s$$, and $$g_\theta''(s)$$ measures how rapidly the slope of the filtered projection is changing.
+where $$p_j(s)$$ is the probability density of the projected input $$s_j$$, and $$g_j''(s)$$ measures how rapidly the slope of the filtered projection is changing.
 
 {% include astra-breakpoint-placement.html %}
 
@@ -671,7 +556,7 @@ We can! Each hidden neuron introduces a breakpoint whose location is determined 
 This does mean we need to consider both functions when deciding where to place our breakpoints. Astra accomplishes this by replacing the squared second derivative in the expression above with the sum of the squared second derivatives of the two functions:
 
 $$
-|g_{\theta,x}''(s)|^2+|g_{\theta,v}''(s)|^2.
+|g_{j,x}''(s)|^2+|g_{j,v}''(s)|^2.
 $$
 
 **Spline Quasi-Interpolation.**
@@ -687,7 +572,7 @@ To compensate for this effect, Astra slightly adjusts the function values at the
 For each of the 13 directions, Astra chooses breakpoints, adjusts the function values at those breakpoints to account for curvature, and computes the resulting changes in slope. Each breakpoint becomes a hidden neuron, with two outgoing weights encoding the changes in slope for final position and velocity.
 Across all 13 directions, this gives us 218 hidden neurons. Adding the two neurons that implement the initial linear terms brings us to 220.
 The result is a neural network with **one hidden layer, 220 neurons, and 1,102 parameters** that achieves a test MSE of $$8.5\times10^{-6}$$.
-At inference time, there's no numerical integration, no Radon transform, and no ramp filtering.
+At inference time, there's no numerical integration and no Radon transform.
 All of that work has already been done and encoded in the weights of the network.
 
 <!-- **Fourier Ridge Decomposition.**
@@ -826,7 +711,7 @@ RASP is a pretty restrictive language, so it is cool that Astra has generalized 
 <!-- My intuition for where neural surrogates thrive is when there are approximations that are difficult to express through an interpretable construction. -->
 
 One experiment I'd love to run is to give Astra the weights of a network trained through gradient descent and ask it to reverse-engineer the construction.
-Could it figure out how gradient descent got away with 128 neurons?
+Maybe it could figure out how gradient descent got away with 128 neurons.
 Maybe we find out neural surrogates are more interpretable than we thought!
 (Interpretable to the AIs, at least.)
 
@@ -904,37 +789,30 @@ We evaluated the weights at the end of every epoch. For each initialization, we 
 
 ### Appendix C: Astra Generation Methodology {#appendix-c}
 
-We ran GPT-6, GPT-6.2, and GPT-6.3 Astra at medium reasoning effort. For each condition we checked two fresh contexts per version before dispatch. We then ran three independent trials at each of the five values of $$\mu$$, for 45 trials per condition. Each trial started in a fresh context with its own workspace.
+We ran GPT-6, GPT-6.2, and GPT-6.3 Astra at medium reasoning effort. We checked two fresh contexts per version before dispatch. Each version then ran three independent trials at each of the five values of $$\mu$$, for 45 trials in total. Each trial started in a fresh context with its own workspace.
 
-We gave Astra the equation, one value of $$\mu$$, the input distribution, the prediction horizon, and the input and output conventions. We supplied no weights, examples, or baseline scores. It could execute Python and generate its own examples by running reference simulations. Both conditions used this permission.
+We gave Astra the equation, one value of $$\mu$$, the input distribution, the prediction horizon, and the input and output conventions. We supplied no weights, examples, or baseline scores. It could execute Python and generate its own examples by running reference simulations.
 
-<div class="post-table" markdown="1">
-
-| Condition | Architecture | Objective | Feedback per request |
-|:---|:---|:---|:---|
-| Free | Choose the layer sizes, up to 86,420 parameters | Minimize latency subject to validation MSE $$\leq10^{-5}$$ | Validation MSE and median latency in nanoseconds |
-| Fixed | Three hidden layers of width 64, 8,642 parameters | Minimize MSE, aiming for $$10^{-5}$$ | Validation MSE |
-
-</div>
+Astra could choose the number and width of the hidden layers, up to 86,420 parameters. We asked it to minimize inference latency subject to validation MSE $$\leq10^{-5}$$.
 
 **Construction rules.** Astra had to write a deterministic Python function that returned the layer sizes and float32 weights and biases. Every hidden layer applies ReLU after an affine map. The output layer is linear. We count allocated weights and biases, including zeros and any constants used for normalization. The network must make predictions on its own.
 
 We allowed explicit formulas, numerical integration, quadrature, and interpolation. For example, Astra could simulate a trajectory from a chosen initial state, then put the endpoint coordinates into the output layer of an interpolant. We prohibited gradient descent, regression, least squares, other numerical parameter fitting, and automated search driven by measured performance. Astra could check shapes and inspect weight arrays. It could only test a candidate's behavior through our evaluator.
 
-**Feedback and selection.** Each trial had five evaluation requests. Repeated and invalid requests counted toward the limit. The evaluator returned aggregate scores and withheld individual predictions, per-example errors, and gradients. Astra could use the scores to revise its construction.
+**Feedback and selection.** Each trial had five evaluation requests. Repeated and invalid requests counted toward the limit. The evaluator returned validation MSE and median latency in nanoseconds. It withheld individual predictions, per-example errors, and gradients. Astra could use the scores to revise its construction.
 
-For Free, we selected the fastest measured candidate with validation MSE $$\leq10^{-5}$$. We broke latency ties by fewer allocated parameters, then lower MSE. If no candidate passed, we kept the measured candidate with the lowest validation MSE, breaking ties by latency and then size. We recorded 222 requests, including two that returned no valid latency. For Fixed, Astra submitted its final constructor after up to five MSE-only evaluations. We recorded 176 requests.
+We selected the fastest measured candidate with validation MSE $$\leq10^{-5}$$. We broke latency ties by fewer allocated parameters, then lower MSE. If no candidate passed, we kept the measured candidate with the lowest validation MSE, breaking ties by latency and then size. We recorded 222 requests, including two that returned no valid latency.
 
-**Evaluation.** We froze all submissions in each condition before opening the test split for that condition. We replayed the constructors and checked the resulting networks against the submissions. All 90 were eligible. The 45 Free constructors reproduced the selected weights exactly. Of the 45 Fixed constructors, 37 reproduced the submitted weights exactly. The largest absolute test MSE difference in the remaining eight was $$3.9\times10^{-11}$$. We used the replayed Fixed networks for scoring and timing.
+**Evaluation.** We froze all 45 submissions before opening the test split. All 45 were eligible, and replaying each constructor reproduced the selected weights exactly.
 
 The results tables include every eligible submission, including misses. Each trial has equal weight. The cost plots restrict the population to individual networks with test MSE $$\leq10^{-5}$$. For Astra, we count elapsed time and tokens from the start of construction through submission, including requests for validation. We asked for an explanation in a separate turn after freezing each submission and excluded that turn from both measures.
 
 ### Appendix D: The Prompts {#appendix-d}
 
-These are the construction prompts for one trial at $$\mu=0.387$$. We replaced local paths with placeholders. Across trials we substituted the instance's value of $$\mu$$, the attempt identifier, and the workspace. The prompts share some boilerplate with earlier experiments. For both conditions here, code execution was enabled and the evaluation budget was five.
+These are the construction and documentation prompts for one trial at $$\mu=0.387$$. We replaced local paths and the attempt identifier with placeholders. Across trials we substituted the instance's value of $$\mu$$, the attempt identifier, and the workspace. The prompts share some boilerplate with earlier experiments. We enabled code execution and allowed five evaluation requests per trial.
 
 <details markdown="block">
-<summary>Free construction prompt</summary>
+<summary>Astra construction prompt</summary>
 
 {% raw %}
 ```plaintext
@@ -1010,7 +888,7 @@ In every condition:
 
 
 SUBMISSION AND ACCESS PROTOCOL
-Your attempt ID is direct_dense_free-CIQ-i1-r0. Your only workspace is <workspace>.
+Your attempt ID is <attempt_id>. Your only workspace is <workspace>.
 When computation is permitted, use the NumPy-enabled Python executable <python>.
 Do not read project sources, datasets outside your attempt, analysis files, experiment reports, other agent
 contexts, or other attempt directories. Do not spawn helpers or contact external models.
@@ -1027,7 +905,7 @@ For computed conditions, you may also save candidate.npz with exactly topology a
 weights arrays, containing one network, in your workspace.
 
 For CIQ only, request evaluation by messaging the parent:
-EVALUATE direct_dense_free-CIQ-i1-r0 <absolute candidate.npz path>
+EVALUATE <attempt_id> <absolute candidate.npz path>
 Use collaboration.send_message with target /root for this official request, and
 remain active with collaboration.wait_agent until the parent supplies the score.
 Do not end your construction turn while awaiting evaluation.
@@ -1048,6 +926,7 @@ phase. The parent will request documentation in a separate post-freeze turn.
 
 </details>
 
+{% comment %}
 <details markdown="block">
 <summary>Fixed construction prompt</summary>
 
@@ -1152,6 +1031,7 @@ phase. The parent will request documentation in a separate post-freeze turn.
 {% endraw %}
 
 </details>
+{% endcomment %}
 
 <details markdown="block">
 <summary>Post-freeze documentation prompt</summary>
@@ -1174,13 +1054,13 @@ Return the writeup in your final answer without using tools.
 
 #### Main experiment
 
-We timed 115 entries together on one Apple M4 Max. These comprised 45 Free networks, 45 Fixed networks, 15 trained networks, and two RK4 configurations for each of five values of $$\mu$$. We reused the frozen networks and their test scores. This timing run did not change which networks we selected.
+We timed 115 entries together on one Apple M4 Max. The batch included 45 Astra networks, 15 trained networks, and two RK4 configurations for each of five values of $$\mu$$. It also included 45 networks from a separate experiment that we omit from this comparison. We reused the frozen networks and their test scores. This timing run did not change which networks we selected.
 
 We measured the time from a host array containing one initial state to a host array containing the predicted endpoint. The timed interval includes calling the native code and returning the result. We compiled the C kernels and prepared weights and activation buffers beforehand. One single-threaded C call evaluates the whole network in dense float32 arithmetic, including all allocated zero weights. Both RK4 implementations use double precision. We compiled with optimization enabled and disabled fast math and floating-point contraction.
 
 We drew 32 private timing inputs uniformly from the same square and cycled through them in the same order for every entry. In each of three rounds we shuffled the entries, ran ten warmup calls per entry, then timed 200 calls individually. This gave us **600 measured calls per entry** and 69,000 overall.
 
-We took the median of each entry's 600 measurements. The tables show the arithmetic mean and range of those medians across 15 networks per group or five instances per solver. The plots average only the passing networks, so their GPT-6 Free point excludes one trial. We use the final timings throughout the comparison. The Free evaluator also measured latency during construction to guide candidate selection.
+We took the median of each entry's 600 measurements. The tables show the arithmetic mean and range of those medians across 15 networks per group or five instances per solver. The cost plot averages only the passing networks, so the GPT-6 Astra point excludes one trial. We use the final timings throughout the comparison. The evaluator also measured latency during construction to guide candidate selection.
 
 #### Choosing the RK4 step count
 
@@ -1198,30 +1078,35 @@ We used 32 shared inputs and three rounds of 200 timed calls with ten warmups pe
 
 ### Appendix F: Compiling a Runge–Kutta Solver into Weights {#appendix-f}
 
-In 6 of the 45 trials, GPT-6 and GPT-6.3 Astra generated neteworks with 51-736 hidden layers.
-This was quite surprising, and after some analysis, it appears Astra compiled ODE solvers that use the Runga-Kutta method into the networks.
-If we disallow Astra to generate examples, then it does this in 43 of the 45 trials, since it's difficult to construct a network that directly approximates the endpoint map when you can't even generate examples to construct the endpoint map offline.
+Six of the [45 networks Astra constructed](#analysis-new-free-methods) advance the oscillator through time at inference.
+Five use a fourth-order Runge–Kutta method.
+The sixth uses a technique called *operator splitting* that we won't cover.
+To illustrate how an MLP can implement an ODE solver, we'll walk through a simpler construction that uses a second-order Runge-Kutta method.
+<!-- At \(\mu=0.473\), it constructed a network that takes 92 steps of the explicit midpoint method, a second-order Runge–Kutta method.
+When we ran the same experiment without letting Astra generate its own examples, 43 of the 44 eligible networks took time steps at inference. -->
+<!-- 
+How do you get a ReLU MLP to take a time step? Let's start with a particularly simple example from an earlier experiment, then see how GPT-6.3 Astra made the computation more efficient. -->
+
+<!-- Before either of these latency experiments, we asked GPT-6 Astra to minimize MSE without generating examples. At $$\mu=0.473$$, it constructed a network that takes 105 steps of the *explicit midpoint method*, a second-order Runge–Kutta method. -->
 
 <figure class="post-figure">
-  <img src="{{ '/assets/weight-space-programming/astra-runge-kutta.svg' | relative_url }}" alt="Astra Free maps position and velocity to Liénard coordinates, advances the state through 105 Runge–Kutta steps, then converts back to position and velocity. Each step uses four hidden layers, for 420 layers of time integration." width="720" height="251" loading="lazy" decoding="async">
+  <img src="{{ '/assets/weight-space-programming/astra-runge-kutta.svg' | relative_url }}" alt="The earlier GPT-6 Astra network maps position and velocity to Liénard coordinates, advances the state through 105 Runge–Kutta steps, then converts back to position and velocity. Each step uses four hidden layers, for 420 layers of time integration." width="720" height="251" loading="lazy" decoding="async">
 </figure>
 
-The broad structure is
-
+The networks that used the Runge-Kutta method ranged from 75-736 hidden layers.
+The broad structure of these networks is
 1. Perform a coordinate transform.
 2. Iterate many copies of a Runge-Kutta step.
 3. Invert the coordinate transform to obtain position and velocity.
 
-We'll cover each step below.
-
 **Coordinate Transform.**
-The coordinate transform is called a Liénard transformation and takes the original ODE
+Astra starts with the original ODE
 
 $$
 \dot{x}=v,\qquad \dot{v}=-x-\mu(x^2-1)v,
 $$
 
-and using $$y= v+\mu(x^3/3 - x)$$, expresses the ODE state as $$(x, y)$$, where we now have
+and changes coordinates from $$(x,v)$$ to $$(x,y)$$ using the *Liénard transformation* $$y=v+\mu(x^3/3-x)$$. This gives us
 
 $$
 \begin{align*}
@@ -1241,19 +1126,17 @@ $$
 $$
 
 Now, what did we gain from futzing around with these symbols?
-In the original formulation, we needed to approximate a function of two variables, $$x^2v$$ (occurs in the RHS of $$\dot{v}$$ in 
-the original formulation).
+In the original formulation, the nonlinear term $$x^2v$$ depends on two variables.
 In the new formulation, the only nonlinear function we need to approximate is
 
 $$
-F(x) = \mu(x^3/3-x),
+P(x) = \mu(x^3/3-x).
 $$
 
-which is a function of one variable.
 And as we saw [in the main text](#projection-and-spline), Astra is quite good at approximating functions of one variable using ReLU neurons.
-So Astra spends a few extra layers performing a coordinate transformation in exchange for having to approximate just one univariate cubic function at each derivative evaluation, which allows for narrower layers.
+So Astra spends a few extra layers changing coordinates in exchange for having to approximate just one univariate cubic function at each derivative evaluation.
 
-Let $$S(x)$$ denote Astra's piecewise-linear approximation of $$F(x)$$. Astra uses two layers to perform the coordinate transformation, computing
+Let $$S(x)$$ denote Astra's piecewise-linear approximation of $$P(x)$$. Astra uses two layers to perform the coordinate transformation, computing
 
 $$
 (x,v)\longmapsto(x,v+S(x)).
@@ -1265,7 +1148,7 @@ One small implementation detail is that, to pass signed quantities through ReLU 
 The meat of the computation is in the repeated blocks implementing Runge–Kutta steps in the middle of the network.
 If you're not familiar with Runge–Kutta methods, the particular variant Astra uses here is a small modification to Euler's method.
 In Euler's method, we evaluate the derivative at our current state and use it to advance the state by one time step.
-In the second-order Runge–Kutta method Astra uses, we first take an Euler step with half the timestep:
+In the explicit midpoint method, we first take an Euler step of length $$h/2$$ to estimate the state halfway through the step.
 
 $$
 x_{\text{mid}}=x+\frac{h}{2}(y-S(x)), \qquad
@@ -1285,14 +1168,260 @@ This means that Astra can incorporate all of the arithmetic surrounding each spl
 The first two layers compute the midpoint, carrying along the original state, and the next two layers compute the updated state.
 So each Runge–Kutta step costs us four hidden layers.
 
-Astra repeats this block 105 times with $$h=5/105$$, then applies the inverse coordinate transformation to recover the final position and velocity,
+Astra repeats this block for some number of times, then applies the inverse coordinate transformation to recover the final position and velocity,
 
 $$
 (\hat{x}_5,\hat{v}_5)=(x,y-S(x)).
 $$
 
-And now we can see why these networks are so deep.
-They're repeating the same computation over and over.
+And now we can see why this network is so deep.
+Each step of advancing the oscillator takes four hidden layers.
+<!-- Just advancing the oscillator through time takes $$105\times4=420$$ hidden layers! -->
+<!-- The initial transformation takes two hidden layers. The inverse transformation takes one hidden layer and the linear output layer. That brings us to **423 hidden layers** in all. -->
+
+<!-- #### How GPT-6.3 Astra Makes This More Efficient
+
+In the main experiment, we let Astra generate examples and asked it to minimize inference latency subject to our error threshold.
+At $$\mu=0.473$$, GPT-6.3 Astra used the same Liénard transformation and got from $$t=0$$ to $$t=5$$ in just **nine steps** of length $$h=5/9$$.
+
+How did it get away with taking such large steps?
+
+Imagine for a moment that we could drop the cubic term from our transformed ODE. We'd have a linear system, and we could advance it by *any* amount of time with a single matrix multiplication. That's an operation we already know how to implement in a neural network.
+
+GPT-6.3 Astra took advantage of this observation by splitting the equation into two parts. Writing $$z=(x,y)^\top$$, we have
+
+$$
+\dot z =
+\underbrace{\begin{pmatrix}
+-1/4 & 1 \\
+-1 & 0
+\end{pmatrix}z}_{\text{linear part}}
++
+\underbrace{\begin{pmatrix}
+x/4-P(x) \\
+0
+\end{pmatrix}}_{\text{correction}}.
+$$
+
+Where did the $$1/4$$ come from? Astra chose to put a little damping into the linear part. It subtracted $$x/4$$ from the first component and added it back in the correction, so the two terms still sum to $$y-P(x)$$.
+
+Call the matrix above $$A$$. If we let the linear part evolve on its own for time $$s$$, it takes $$z$$ to $$e^{As}z$$.
+Astra computed the matrices for a half step and a full step **while constructing the weights**. It folded these matrices into the weights of the affine layers, so the network never has to evaluate a matrix exponential.
+
+To see where Runge–Kutta comes in, suppose we start a step at time $$t$$ and track
+
+$$
+u(s)=e^{-As}z(t+s).
+$$
+
+The factor $$e^{-As}$$ undoes the motion due to the linear part. If the correction were zero, $$u(s)$$ would sit perfectly still.
+Astra applies fourth-order Runge–Kutta to $$u$$, then converts back to $$z$$ at the end of the step. This is called an *integrating-factor Runge–Kutta method*.
+
+Each of the four stages of a Runge–Kutta step evaluates the correction $$x/4-P(x)$$ using two hidden layers.
+So we've doubled the number of layers per step, from four to eight. Did we come out ahead?
+
+Over the whole trajectory, the midpoint method needed $$105\times2=210$$ spline evaluations just for time stepping. GPT-6.3 Astra needs only $$9\times4=36$$.
+Counting the coordinate transformations as well, we get
+
+$$
+\underbrace{2}_{\text{transform}}
++\underbrace{9\times4\times2}_{\text{time stepping}}
++\underbrace{1}_{\text{inverse transform}}
+=75\text{ hidden layers}.
+$$
+
+This network has **5,042 parameters** and achieved a test MSE of $$6.8\times10^{-6}$$ with a median inference latency of **2.4 µs**.
+The earlier GPT-6 network used 84,984 parameters and achieved a test MSE of $$5.4\times10^{-6}$$. Both met our error threshold, and the GPT-6.3 network used about 6% as many parameters. -->
+
+### Appendix G: The Radon Transform and Filtered Backprojection {#appendix-g}
+Consider a smooth scalar-valued function $$f(x,y)$$ that vanishes outside a bounded region of the plane.
+The Radon transform gives us a collection of one-dimensional projections of $$f$$.
+To compute a projection $$P_\theta$$, we choose an angle $$\theta \in [0, \pi)$$ that determines two perpendicular unit vectors
+
+$$
+  u_\theta = \begin{pmatrix}
+    \cos \theta \\
+    \sin \theta
+  \end{pmatrix},
+  \qquad
+  u_\theta^\perp = \begin{pmatrix}
+    -\sin \theta \\
+    \cos \theta
+  \end{pmatrix}.
+$$
+
+{% include post-todo.html text="'As in the MLP description in the main text' could be clearer" %}
+
+As in the MLP description in the main text, $$s$$ tells us how far along the chosen direction $$u_\theta$$ a point projects. Holding $$s$$ fixed and varying $$q$$ traces a line perpendicular to $$u_\theta$$.
+To compute $$P_\theta(s)$$ for a given $$s$$, we integrate $$f$$ along that line.
+
+$$
+P_\theta(s) = \int_{-\infty}^\infty f(s u_\theta + qu_\theta^\perp) dq.
+$$
+
+<!-- The collection of line integrals over all $$\theta$$ is the Radon transform of $$f$$. -->
+The collection of projections $$P_\theta$$ over all $$\theta \in [0,\pi)$$ is the Radon transform of $$f$$.
+Each $$P_\theta$$ is a function of one variable, $$s$$.
+To use these line integrals to reconstruct $$f$$, we first lift each $$P_\theta(s)$$ to a two-dimensional *ridge function* $$R_\theta(x, y)$$, where we assign the same value to every input whose projection onto $$u_\theta$$ is $$s$$:
+<!-- every input perpendicular to the line $$s$$ that we projected onto: -->
+
+$$
+R_\theta(x, y) = P_\theta\left(u_\theta^\top \begin{pmatrix} x \\ y \end{pmatrix} \right).
+$$
+
+{% include line-integral.html %}
+
+To develop some intuition for how we might reconstruct the original function from these projections, suppose that our original function consists of a single narrow peak, and that we don't know where that peak is located.
+
+Suppose we first compute the projection at $$\theta=0$$, corresponding to vertical line integrals. By looking at where the resulting one-dimensional function peaks, we can infer the $$x$$ coordinate of the original peak.
+However, we've lost all information about its $$y$$ coordinate.
+Similarly, if we compute the projection at $$\theta=\pi/2$$, we can infer the $$y$$ coordinate of the peak, but we've lost all information about its $$x$$ coordinate.
+Together, these two projections tell us exactly where the peak is!
+
+So one way to identify the location of the original peak is to add the two ridge functions together and see where the resulting function is largest.
+What happens if we introduce more projection angles?
+Each additional ridge function produces another stripe passing through the original peak.
+At the location of the peak, all of these stripes reinforce one another.
+Everywhere else, only a fraction of them do.
+
+{% include locating-a-peak.html %}
+
+This suggests a strategy for approximately reconstructing the original function.
+Take projections at many different angles, lift them into ridge functions, and sum them together.
+This operation is called *backprojection*:
+
+$$
+\tilde f(x,y)=\frac{1}{2\pi}\int_0^\pi R_\theta(x,y)\,d\theta.
+$$
+
+**Ramp Filtering.**
+There's just one problem.
+If we look again at the case above where there is a single narrow peak, although we've correctly identified the location of the original peak, we've also assigned positive values to points surrounding it.
+Each stripe in a ridge function contributes brightness along its entire length, and those contributions don't disappear simply because we add more ridge functions with stripes at different angles.
+As a result, we recover a blurry version of the original function.
+
+How do we fix this?
+What we'd like is for each ridge function to make a large positive contribution wherever a peak actually exists, while also making negative contributions that cancel out the blur introduced by the other ridge functions.
+It turns out there's a mathematical operation we can apply to each one-dimensional projection independently that accomplishes exactly this.
+It's called the *ramp filter*.
+
+The effect of the ramp filter is to sharpen the peaks in our projections and introduce negative values around them, producing filtered projections $$P_\theta^{\text{filtered}}$$ from each original projection $$P_\theta$$.
+When we backproject these filtered projections, the negative contributions will cancel the unwanted positive contributions that previously caused the blur.
+Mathematically, we express the ramp filter as an integral that compares the current point to all other points, weighted by their proximity to the current point:
+
+$$
+P_\theta^{\text{filtered}}(s)=
+\frac{1}{\pi}
+\int_0^\infty
+\frac{
+2P_\theta(s)-P_\theta(s+t)-P_\theta(s-t)
+}{t^2}\,dt.
+$$
+
+The $$\frac{1}{\pi}$$ factor is a normalization constant that ensures the reconstructed function has the correct scale.
+The corresponding filtered ridge functions $$R_\theta^{\text{filtered}}(x, y)$$ are defined as
+
+$$
+R_\theta^{\text{filtered}}(x, y) = P_\theta^{\text{filtered}}\left(u_\theta^\top\begin{pmatrix}x \\ y \end{pmatrix}\right).
+$$
+
+{% include ramp-filter-integral.html %}
+
+Remarkably, the cancellation introduced by ramp filtering is exact in the continuous case.
+We can therefore reconstruct our original function using
+
+$$
+f(x,y)=\frac{1}{2\pi}\int_0^\pi
+R_\theta^{\text{filtered}}(x, y)\,d\theta.
+$$
+
+This procedure is called *filtered backprojection*.
+
+{% include ramp-filtering.html %}
+
+<!-- #### From Filtered Projections to Neural Network Weights -->
+
+<!-- Recall that our goal is to align the computational structure of filtered backprojection with the computational structure of a ReLU MLP, and we now have the machinery to do so.
+
+$$
+\begin{aligned}
+f(x,y)
+&\approx \frac{1}{26}\sum_{j=1}^{13}
+R_{\theta_j}^{\text{filtered}}(x,y)\\[6pt]
+&=\sum_{j=1}^{13}
+\frac{P_{\theta_j}^{\text{filtered}}(x\cos\theta_j+y\sin\theta_j)}{26}\\[6pt]
+&=\sum_{j=1}^{13}g_j(s_j),
+\end{aligned}
+$$ -->
+
+Let's return to the van der Pol oscillator.
+The second coordinate $$y$$ now represents the initial velocity $$v$$.
+To predict final position, we apply the construction above to $$f(x,v)=F_x(x,v)$$ on the square $$[-2,2]^2$$, and the treatment of velocity is analogous.
+
+**Approximating the Integral.**
+In practice, we can't take infinitely many x-rays, and we can't use infinitely many neurons to produce all filtered projections, so we approximate this integral.
+Astra chose to use 13 different angles $$\theta_j = \frac{(j-1)\pi}{13}$$ for $$1 \leq j \leq 13$$, yielding the Riemann sum
+
+<!-- $$
+\begin{align*}
+\tilde f(x,v) & \approx \frac{1}{2\pi}\sum_{j=1}^{13} R_{\theta_j}(x, v) \frac{\pi}{13} \\
+       & = \frac{1}{26}\sum_{j=1}^{13} R_{\theta_j}(x, v).
+\end{align*}
+$$
+
+And the discretized form is -->
+
+$$
+\begin{aligned}
+f(x,v)
+&\approx \frac{1}{2\pi}\sum_{j=1}^{13}
+R_{\theta_j}^{\text{filtered}}(x, v)
+\frac{\pi}{13}\\
+&=\frac{1}{26}\sum_{j=1}^{13}
+R_{\theta_j}^{\text{filtered}}(x, v).
+\end{aligned}
+$$
+
+**Smoothing The Line Integral Domain.**
+There's one practical detail we need to address.
+Our definition of the Radon transform involves taking line integrals over an infinite domain.
+How are we supposed to do that in our setting?
+
+One solution is to simply define the endpoint map to be zero everywhere outside the square $$[-2,2]^2$$.
+Unfortunately, this introduces discontinuities along the boundary of the square. Recall that the ramp filter compares neighboring values and weights their differences by the inverse square of their distance. At a discontinuity, two arbitrarily close points can have substantially different values, causing the filtered projection to grow arbitrarily large near the discontinuity. Since we ultimately want to approximate these filtered projections with as few piecewise-linear segments as possible, we'd like to avoid introducing such features.
+
+Instead, Astra extends the endpoint map beyond the square and smoothly tapers it to zero.
+Specifically, it multiplies the endpoint map by a radially symmetric function that is one within a radius of $$2.85$$ and falls smoothly to zero at a radius of $$4$$.
+Since the corners of our square lie at a distance of $$2\sqrt{2}\approx2.83$$ from the origin, this modification leaves the endpoint map unchanged throughout the region we care about.
+Astra then numerically computes the line integrals and applies the ramp filter for each of its 13 chosen angles.
+
+**The Result.**
+<!-- At this point, Astra has 13 one-dimensional functions, each represented by a collection of sampled values. -->
+With all of these mechanisms in place, the result of the Radon transform that is relevant to the main text is the collection of 13 one-dimensional functions $$g_j(s)$$ that we will ultimately approximate with ReLU neurons.
+We define them like so:
+
+$$
+  g_j(s) = \frac{P_{\theta_j}^{\text{filtered}}(s)}{26},
+$$
+
+and the resulting approximation is
+
+$$
+  F_x(x, v) \approx \sum_{j=1}^{13} g_j(x\cos\theta_j+v\sin\theta_j).
+$$
+
+$$F_v(x, v)$$ is defined and computed analogously.
+
+<!-- **Where should we put the neurons?** -->
+<!-- **Piecewise-Linear Approximation With Neurons.** -->
+<!-- A single ReLU neuron implements a piecewise-linear function with two linear segments; we can change the slope of that function by changing its outgoing weight, and we can change the point where the function activates by changing the neuron's bias.
+By adding the results of many ReLU neurons, one can implement piecewise-linear functions with an arbitrary number of segments.
+So we can approximate these 13 one-dimensional functions using collections of neurons that implement piecewise-linear functions.
+
+{% include relu-neurons.html %}
+
+Try changing the outgoing weight of neuron 1 in the visualization above. Notice that this changes the slope of both segments to the right of its breakpoint. Now try changing the outgoing weight of neuron 2. This changes the slope of only the last segment.
+Why the difference? Once a ReLU neuron becomes active, it continues contributing to the slope of every subsequent segment. The slope of any particular segment is therefore the sum of the outgoing weights of all neurons active on that segment. -->
 
 </details>
 
