@@ -3,9 +3,13 @@ const field = root.querySelector(".peak-field");
 const [source, result] = field.querySelectorAll("canvas");
 const svg = field.querySelector("svg");
 const buttons = root.querySelectorAll("[data-mode]");
-const [xInput, yInput] = root.querySelectorAll("input");
-const [xOutput, yOutput] = root.querySelectorAll("output");
+const countInput = root.querySelector("#peak-count");
+const countOutput = root.querySelector("output");
 const status = root.querySelector('[role="status"]');
+
+// Even counts include both the 0° and 90° slices at every combined setting.
+const counts = [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32];
+countInput.max = counts.length - 1;
 
 const ink = "var(--ink)", muted = "var(--sub)";
 const blue = "var(--blue)", orange = "var(--orange)";
@@ -15,17 +19,18 @@ const stops = [
   [0, "#f5f7fa"], [0.18, "#d4c3e9"], [0.5, "#9d79cc"],
   [0.8, "#694899"], [1, "#35294f"],
 ];
-let mode = "2", dragging = false, frame = 0, inspect;
+let px = 0.65, py = -0.45;
+let orientation = "v", dragging = false, frame = 0, inspect;
 
 // For an isotropic Gaussian, integrating along a line multiplies the
 // one-dimensional profile by a constant. Divide it out for unit-height ridges.
 const gaussian = t => Math.exp(-0.5 * (t / 0.175) ** 2);
 const profile = Float64Array.from({ length: 2049 }, (_, i) => gaussian(i / 2048));
 
-function normals(mode) {
-  const count = Number(mode) || 1;
+function normals(count) {
+  if (count === 1 && orientation === "h") return [[0, 1]];
   return Array.from({ length: count }, (_, i) => {
-    if (mode === "h" || 2 * i === count) return [0, 1];
+    if (2 * i === count) return [0, 1];
     const theta = i * Math.PI / count;
     return [Math.cos(theta), Math.sin(theta)];
   });
@@ -69,7 +74,7 @@ function paint(canvas, x, y, size, px, py, directions) {
           // Beyond this distance the contribution is below 1e-7.
           if (t < 1) sum += profile[Math.round(t * 2048)];
         }
-        value = sum / directions.length;
+        value = directions.length ? sum / directions.length : 0;
       }
       pixels[k++] = colors[Math.round(255 * value)];
     }
@@ -110,11 +115,11 @@ function grid(x, y, size) {
   label(x - 10, y - 10, "y", "middle", ink, 13).setAttribute("font-style", "italic");
 }
 
-function projections(x, y, size, height, px, py) {
+function projections(x, y, size, height, px, py, directions) {
   const tx = x + size * (px + 2) / 4, ty = y + size * (2 - py) / 4;
   const top = y - 7, side = x + size + 7;
   const font = size < 210 ? 11 : 12;
-  if (mode !== "h") {
+  if (directions.some(([, b]) => b === 0)) {
     const points = [];
     for (let i = 0; i <= size; i++) {
       points.push([x + i, top - height * gaussian(4 * i / size - 2 - px)]);
@@ -127,7 +132,7 @@ function projections(x, y, size, height, px, py) {
     label(px < 0 ? x + size - 4 : x + 4, top - height * 0.43,
       "0° · x = " + format(px), px < 0 ? "end" : "start", blue, font);
   }
-  if (mode !== "v") {
+  if (directions.some(([a]) => a === 0)) {
     const points = [];
     for (let i = 0; i <= size; i++) {
       points.push([side + height * gaussian(2 - 4 * i / size - py), y + i]);
@@ -146,19 +151,24 @@ function projections(x, y, size, height, px, py) {
 
 function legend(x, y, size, titleY, px, py, directions) {
   const count = directions.length;
-  const title = mode === "v" ? "Vertical Ridge" : mode === "h" ? "Horizontal Ridge" : "Sum of " + count + " Ridges";
-  const xText = mode === "h" ? "x unknown" : "x = " + format(px);
-  const yText = mode === "v" ? "y unknown" : "y = " + format(py);
+  const mode = count === 1 ? orientation : null;
+  const title = count === 0 ? "No Projections" : mode === "v" ? "Vertical Ridge" :
+    mode === "h" ? "Horizontal Ridge" : "Sum of " + count + " Ridges";
+  const xText = !count || mode === "h" ? "x unknown" : "x = " + format(px);
+  const yText = !count || mode === "v" ? "y unknown" : "y = " + format(py);
   label(x, titleY, title, "start", ink, size < 210 ? 13 : 14, 600);
   label(x, y - 39, xText + " " + yText, "start", ink, 13);
+  result.setAttribute("aria-label", title + ". " + xText + ", " + yText + ". Maximum " + count + ".");
+  if (!count) {
+    inspect = null;
+    return;
+  }
   const gradient = el("linearGradient", { id: "peak-scale" }, el("defs", {}));
   for (const [offset, color] of stops) el("stop", { offset, "stop-color": color }, gradient);
   const start = x + 21, width = size - 44;
   label(x + 3, y - 14, "0", "start", muted, 11);
   el("rect", { x: start, y: y - 22, width, height: 8, fill: "url(#peak-scale)" });
   label(x + size, y - 14, count, "end", muted, 11);
-  result.setAttribute("aria-label", title + ". " + xText + ", " + yText + ". Maximum " + count + ".");
-
   const reading = label(x + size, titleY, "Max " + count, "end");
   const probe = el("g", { visibility: "hidden", fill: "white", stroke: ink, "stroke-width": 1.5 });
   const marker = el("circle", { r: 4 }, probe);
@@ -195,16 +205,13 @@ function draw() {
   svg.setAttribute("viewBox", "0 0 " + width + " " + height);
   svg.replaceChildren();
 
-  const px = xInput.valueAsNumber, py = yInput.valueAsNumber;
-  xOutput.textContent = format(px);
-  yOutput.textContent = format(py);
-  const directions = normals(mode);
+  const directions = normals(counts[countInput.valueAsNumber]);
   paint(source, x, y, size, px, py, null);
   paint(result, rx, ry, size, px, py, directions);
   grid(x, y, size);
   grid(rx, ry, size);
   label(x, 17, "Original Function", "start", ink, 14, 600);
-  projections(x, y, size, margin - 12, px, py);
+  projections(x, y, size, margin - 12, px, py, directions);
   legend(rx, ry, size, stacked ? ry - 61 : 17, px, py, directions);
 }
 
@@ -218,25 +225,50 @@ function finish() {
   status.textContent = result.getAttribute("aria-label");
 }
 
+function syncControls() {
+  const count = counts[countInput.valueAsNumber];
+  countOutput.value = count;
+  countInput.setAttribute("aria-valuetext", count + (count === 1 ? " projection" : " projections"));
+  for (const button of buttons) {
+    const selected = count === 1 && button.dataset.mode === orientation;
+    button.setAttribute("aria-pressed", String(selected));
+  }
+}
+
 for (const button of buttons) {
   button.addEventListener("click", () => {
-    mode = button.dataset.mode;
-    for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
+    orientation = button.dataset.mode;
+    countInput.value = "1";
+    syncControls();
     finish();
   });
 }
-for (const input of [xInput, yInput]) {
-  input.addEventListener("input", schedule);
-  input.addEventListener("change", finish);
-}
+countInput.addEventListener("input", () => {
+  syncControls();
+  schedule();
+});
+countInput.addEventListener("change", finish);
 
 function move(event) {
   const box = source.getBoundingClientRect();
-  xInput.value = snap((event.clientX - box.left) * 4 / box.width - 2);
-  yInput.value = snap(2 - (event.clientY - box.top) * 4 / box.height);
+  px = snap((event.clientX - box.left) * 4 / box.width - 2);
+  py = snap(2 - (event.clientY - box.top) * 4 / box.height);
   schedule();
 }
 
+source.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  switch (event.key) {
+    case "ArrowLeft": px = snap(px - 0.05); break;
+    case "ArrowRight": px = snap(px + 0.05); break;
+    case "ArrowDown": py = snap(py - 0.05); break;
+    case "ArrowUp": py = snap(py + 0.05); break;
+    default: return;
+  }
+  event.preventDefault();
+  schedule();
+  status.textContent = "Peak at x = " + format(px) + ", y = " + format(py);
+});
 source.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0) return;
   source.setPointerCapture(event.pointerId);
@@ -255,5 +287,6 @@ result.addEventListener("pointerdown", event => inspect?.(event));
 result.addEventListener("pointerleave", () => inspect?.());
 
 root.querySelector("[data-explorer]").hidden = false;
+syncControls();
 draw();
 new ResizeObserver(schedule).observe(root);

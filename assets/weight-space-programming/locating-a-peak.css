@@ -24,7 +24,7 @@
   gap: 0.7rem 1.5rem;
   margin-bottom: 1rem;
 }
-#locating-a-peak .choices span { color: var(--sub); }
+#locating-a-peak .choices span, #locating-a-peak label { color: var(--sub); }
 #locating-a-peak [role="group"] {
   display: flex;
   flex-wrap: wrap;
@@ -76,23 +76,19 @@
   pointer-events: none;
   overflow: visible;
 }
-#locating-a-peak .positions {
+#locating-a-peak .projection-count {
+  flex: 1 1 13rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3rem 1.25rem;
-  margin-top: 0.5rem;
-}
-#locating-a-peak .positions > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr 2ch;
+  gap: 0.3rem 0.5rem;
   align-items: center;
 }
-#locating-a-peak output { color: var(--blue); }
+#locating-a-peak output { color: var(--blue); text-align: right; }
 #locating-a-peak input {
   grid-column: 1 / -1;
   width: 100%;
   min-width: 0;
-  height: 1.8rem;
+  height: 2.1rem;
   margin: 0;
   accent-color: var(--blue);
   cursor: pointer;
@@ -104,9 +100,6 @@
   height: 1px;
   clip-path: inset(50%);
   overflow: hidden;
-}
-@container (max-width: 350px) {
-  #locating-a-peak .positions { grid-template-columns: 1fr; }
 }
 @media (pointer: coarse) {
   #locating-a-peak input, #locating-a-peak button { min-height: 44px; }

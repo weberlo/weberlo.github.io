@@ -29,10 +29,10 @@ function methodsFor(data, scenario, dollars = false) {
       const generation = dollars
         ? tokens.reduce((sum, count, i) => sum + count * perMillion[model][i], 0) / 1e6
         : seconds;
-      return [mode === 'fixed' ? generation + search : generation, latency];
+      return [generation, latency];
     });
     if (!points.length) continue;
-    const name = mode === 'trained' ? 'Gradient-Based Training' : versions[model] + (mode === 'free' ? ' Free' : ' Fixed');
+    const name = mode === 'trained' ? 'Gradient-Based Training' : versions[model] + ' Astra';
     const mean = index => points.reduce((sum, pair) => sum + pair[index], 0) / points.length;
     methods.push({ key, mode, name, trials: points, dollars, construction: mean(0), latency: mean(1) });
   }
@@ -56,16 +56,21 @@ function drawAxes(root, width, height, dollars) {
   const right = width - 24;
   const top = 4;
   const bottom = height - 56;
-  // Keep the same scale in both views, including the slowest passing trial.
-  const limit = dollars ? 1.25 : 210;
-  const x = value => left + (right - left) * value / limit;
+  // Use the same bounds with and without search, from sub-cent fits to the full sweep.
+  const ticks = dollars
+    ? (width < 540 ? [.001, .01, .1, 1, 10] : [.001, .003, .01, .03, .1, .3, 1, 3, 10])
+    : [0, 30, 60, 90, 120, 150, 180, 210, 240];
+  const x = value => {
+    const fraction = dollars ? (Math.log10(value) + 3) / 4 : value / ticks.at(-1);
+    return left + (right - left) * fraction;
+  };
   // Reserve one more line when the training label wraps on narrow plots.
   const labelSpace = (width < 400 ? 53 : 40) + (width < 520 ? 18 : 0);
   const lastTick = bottom - labelSpace;
   const y = latency => lastTick - Math.log(latency) / Math.log(40) * (lastTick - top);
-  for (let value = 0; value <= limit; value += dollars ? .25 : 30) {
+  for (const value of ticks) {
     const px = x(value);
-    const text = dollars ? '$' + value.toFixed(2) : String(value);
+    const text = dollars ? '$' + value.toFixed(value < .01 ? 3 : value < 1 ? 2 : 0) : String(value);
     svg(root, 'line', { x1: px, x2: px, y1: top, y2: bottom });
     svg(root, 'text', { x: px, y: bottom + 19, 'text-anchor': 'middle' }, text);
   }
@@ -91,40 +96,26 @@ function frontierPath(frontier, { x, y }) {
   return path.join(' ');
 }
 
-// Put the three 3×64 labels below the fastest trial, keeping them close to
-// their markers and leaving space between adjacent labels even on a phone.
+// Keep the Astra labels clear of the trial cloud and place training below it.
 function placeLabels(points, scales, width) {
-  const lower = [];
   const allTrials = Array.from(points.values()).flatMap(point => point.method.trials);
   const lowestTrial = Math.min(...allTrials.map(([, latency]) => latency));
-  const gap = width < 400 ? 4 : 10;
   for (const point of points.values()) {
     const { label, method } = point;
     const w = label.offsetWidth;
     const h = label.offsetHeight;
     const px = scales.x(method.construction);
     const py = scales.y(method.latency);
+    let left = px - w / 2;
+    let top = scales.y(lowestTrial) + 7;
     if (method.mode === 'free') {
-      const left = Math.min(width - w - 3, scales.x(method.dollars ? .55 : 106) + 6);
-      // Keep the two shallow-network labels above the cluster of ~2 µs trials.
-      const top = method.key === 'gpt6' ? py - h / 2
-        : method.key === 'gpt62' ? scales.y(2.9) - 2 * h - 8 : scales.y(2.9) - h;
-      Object.assign(point, { left, top, w, h, px, py });
-    } else {
-      Object.assign(point, { left: px - w / 2, top: scales.y(lowestTrial) + 7, w, h, px, py });
-      lower.push(point);
+      const gap = width < 520 ? 10 : 32;
+      left = method.key === 'gpt63' ? px + gap : px - gap - w;
+      top = method.key === 'gpt6' ? py - h / 2 : scales.y(2.9) - h;
+      if (width < 400 && method.key === 'gpt62') top -= h + 8;
     }
-  }
-  lower.sort((a, b) => a.px - b.px);
-  let edge = 28;
-  for (const point of lower) {
-    point.left = Math.max(point.left, edge);
-    edge = point.left + point.w + gap;
-  }
-  edge = width - 2;
-  for (const point of lower.reverse()) {
-    point.left = Math.min(point.left, edge - point.w);
-    edge = point.left - gap;
+    left = Math.max(28, Math.min(width - w - 3, left));
+    Object.assign(point, { left, top, w, h, px, py });
   }
 }
 
