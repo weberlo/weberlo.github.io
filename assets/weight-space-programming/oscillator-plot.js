@@ -22,12 +22,28 @@ function mountOscillator(plot, canvas, ctx) {
   const startV = plot.querySelector('[data-start-v]');
   let x0 = 1.5;
   let v0 = 0;
-  let trajectories = MUS.map(mu => integrate(mu, x0, v0, horizon));
-  const legend = buildLegend(plot.querySelector('[data-instances]'), draw);
+  // The sparse-network draft keeps the five-trajectory comparison.
+  const muInput = plot.querySelector('[data-mu]');
+  const muValue = plot.querySelector('[data-mu-value]');
+  const legend = muInput ? null : buildLegend(plot.querySelector('[data-instances]'), draw);
+  let trajectories = simulate();
   const labelFont = `12px ${getComputedStyle(plot).fontFamily}`;
   let time = 0;
   let frame = null;
   let drag = null;
+
+  function simulate() {
+    if (!muInput) return MUS.map(mu => integrate(mu, x0, v0, horizon));
+    const mu = muInput.valueAsNumber;
+    muValue.textContent = mu.toFixed(3);
+    muInput.setAttribute('aria-valuetext', muValue.textContent);
+    return [integrate(mu, x0, v0, horizon)];
+  }
+
+  muInput?.addEventListener('input', () => {
+    trajectories = simulate();
+    draw();
+  });
 
   function draw() {
     const { width, height } = canvas.getBoundingClientRect();
@@ -51,15 +67,15 @@ function mountOscillator(plot, canvas, ctx) {
     ctx.beginPath();
     ctx.rect(box.left, box.top, box.width, box.height);
     ctx.clip();
-    drawFlowField(ctx, box, PHASE_LIMITS, X, Y);
+    drawFlowField(ctx, box, PHASE_LIMITS, X, Y, muInput ? trajectories[0].mu : MUS[2]);
     drawStartingDomain(ctx, X, Y);
 
     trajectories.forEach((trajectory, index) => {
-      if (legend[index].getAttribute('aria-pressed') === 'false') {
+      if (legend && legend[index].getAttribute('aria-pressed') === 'false') {
         return;
       }
-      const color = COLORS[index];
-      drawCurve(ctx, trajectory, X, Y, horizon, color, 0.32, 1.5);
+      const color = muInput ? COLORS[1] : COLORS[index];
+      drawCurve(ctx, trajectory, X, Y, horizon, color, muInput ? 0.65 : 0.32, 1.5);
       drawCurve(ctx, trajectory, X, Y, time, color, 1, 2);
       drawEndpoint(ctx, X(trajectory.x[trajectory.n]), Y(trajectory.v[trajectory.n]), color);
       const [x, v] = sample(trajectory, time);
@@ -84,7 +100,7 @@ function mountOscillator(plot, canvas, ctx) {
 
     x0 = nextX;
     v0 = nextV;
-    trajectories = MUS.map(mu => integrate(mu, x0, v0, horizon));
+    trajectories = simulate();
     startX.textContent = x0.toFixed(2);
     startV.textContent = v0.toFixed(2);
     draw();
@@ -169,7 +185,7 @@ function mountOscillator(plot, canvas, ctx) {
   });
 
   plot.hidden = false;
-  typesetLegend(legend);
+  if (legend) typesetLegend(legend);
   plot.closest('figure').querySelector('[data-oscillator-fallback]').hidden = true;
   new ResizeObserver(draw).observe(canvas);
   setTime(Number(timeInput.value));
@@ -258,14 +274,13 @@ function drawGrid(ctx, box, limits, X, Y) {
 
 }
 
-function drawFlowField(ctx, box, limits, X, Y) {
-  const nominalMu = MUS[2];
+function drawFlowField(ctx, box, limits, X, Y, mu) {
   ctx.strokeStyle = '#91a4b7';
   ctx.lineWidth = 0.8;
   ctx.beginPath();
   for (let x = -limits.x + 0.15; x < limits.x; x += 0.4) {
     for (let v = -limits.v + 0.15; v < limits.v; v += 0.5) {
-      const acceleration = -x + nominalMu * (1 - x * x) * v;
+      const acceleration = -x + mu * (1 - x * x) * v;
       const dx = v * box.width / (2 * limits.x);
       const dy = -acceleration * box.height / (2 * limits.v);
       const length = Math.hypot(dx, dy);

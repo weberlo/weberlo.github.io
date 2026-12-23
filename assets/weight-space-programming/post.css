@@ -261,6 +261,24 @@ article.post .oscillator {
   font-size: 1.125rem;
 }
 
+.oscillator-mu {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.oscillator-mu output {
+  min-width: 5.4em;
+  white-space: nowrap;
+}
+
+.oscillator-mu input {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.5rem;
+}
+
 .oscillator-instances {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,187 @@
+/* Keep the frame, typography, parameter slider and time controls shared with the oscillator. */
+#endpoint-map .endpoint-state {
+  white-space: nowrap;
+}
+
+#endpoint-map .endpoint-state input {
+  width: 3.1em;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dotted currentColor;
+  background: transparent;
+  appearance: textfield;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+#endpoint-map input[type="number"]::-webkit-inner-spin-button,
+#endpoint-map input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+#endpoint-map .oscillator-chart {
+  container-type: inline-size;
+  background: var(--oscillator-plot-bg);
+  color: #445366;
+  border-radius: 0.4rem;
+  padding: 0.8rem 0.9rem 0.6rem 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#endpoint-map .endpoint-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3cqw;
+}
+
+#endpoint-map .endpoint-panel {
+  padding-left: 2.8rem;
+  min-width: 0;
+}
+
+#endpoint-map .endpoint-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  margin-bottom: 0.55rem;
+}
+
+#endpoint-map .endpoint-field {
+  position: relative;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+
+#endpoint-map .endpoint-field canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border-radius: 0;
+}
+
+#endpoint-map .oscillator-start {
+  left: var(--point-x);
+  top: var(--point-v);
+  pointer-events: none;
+}
+
+#endpoint-map .oscillator-start::before {
+  background: radial-gradient(circle, var(--oscillator-accent) 0 39%, white 42%);
+}
+
+#endpoint-map .endpoint-guides::before,
+#endpoint-map .endpoint-guides::after {
+  position: absolute;
+  content: "";
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+#endpoint-map .endpoint-guides::before {
+  inset: 0 auto 0 var(--point-x);
+  border-left: 1px dashed #263f57;
+}
+
+#endpoint-map .endpoint-guides::after {
+  inset: var(--point-v) 0 auto;
+  border-top: 1px dashed #263f57;
+}
+
+#endpoint-map .endpoint-x,
+#endpoint-map .endpoint-y,
+#endpoint-map .endpoint-scale div {
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: 0.75rem;
+}
+
+#endpoint-map .endpoint-x {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+}
+
+#endpoint-map .endpoint-y {
+  position: absolute;
+  inset: 0 calc(100% + 7px) 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 0;
+}
+
+#endpoint-map .endpoint-x span,
+#endpoint-map .endpoint-scale span {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+#endpoint-map .oscillator-axis-v {
+  top: 50%;
+  left: -2.3rem;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  white-space: nowrap;
+}
+
+#endpoint-map .oscillator-axis-x {
+  position: static;
+  margin-top: 1.55rem;
+  text-align: center;
+}
+
+#endpoint-map .endpoint-scale {
+  width: min(82%, 25rem);
+  margin: 1rem auto 0;
+}
+
+#endpoint-map .endpoint-scale div {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, 1fr) 1.5fr 0;
+}
+
+#endpoint-map .endpoint-scale canvas {
+  height: 0.65rem;
+  margin-bottom: 3px;
+  border-radius: 2px;
+}
+
+@container (max-width: 31rem) {
+  #endpoint-map .endpoint-heading {
+    flex-direction: column;
+    align-items: center;
+    font-size: 0.8rem;
+  }
+
+  #endpoint-map .endpoint-panel {
+    padding-left: 2.1rem;
+  }
+
+  #endpoint-map .oscillator-axis-v {
+    left: -1.8rem;
+  }
+
+  #endpoint-map .endpoint-y {
+    right: calc(100% + 4px);
+  }
+
+  #endpoint-map .endpoint-x span:nth-child(even),
+  #endpoint-map .endpoint-y span:nth-child(even) {
+    display: none;
+  }
+}
+
+@container (max-width: 17rem) {
+  #endpoint-map .endpoint-panels {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}

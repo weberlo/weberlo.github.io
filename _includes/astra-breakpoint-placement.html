@@ -1,9 +1,9 @@
 <link rel="stylesheet" href="{{ '/assets/weight-space-programming/astra-breakpoint-placement.css' | relative_url }}">
 <figure id="astra-breakpoint-placement" class="post-figure" aria-labelledby="ak-title" markdown="0">
-  <strong id="ak-title">Breakpoint Placement on a Lorentzian</strong>
+  <strong id="ak-title">Uniform vs. Adaptive Breakpoint Placement</strong>
   <noscript>Enable JavaScript to compare uniform and adaptive breakpoint placement.</noscript>
   <div data-explorer hidden>
-    <p>Both approximations use the same number of breakpoints. Move the slider to see how placing more of them near the peak changes the fit.</p>
+    <p>In this illustrative example, we approximate a function with a sharp peak using two different breakpoint placement strategies. Both approximations use the same number of breakpoints. Move the slider to see how their accuracy compares.</p>
     <div class="ak-budget">
       <div class="ak-row">
         <label for="ak-count">Breakpoints per Curve <output id="ak-number" for="ak-count">4</output></label>
@@ -11,7 +11,7 @@
       <input id="ak-count" type="range" min="4" max="18" step="2" value="4">
     </div>
     <div class="ak-key">
-      <span><i class="ak-original"></i>Lorentzian \(g(s) = 0.25/(1+4s^2)\)</span>
+      <span><i class="ak-original"></i>Target Function \(g(s)\)</span>
       <span><svg width="27" height="12" aria-hidden="true"><path d="M0 6H27" stroke="var(--ak-sub)" stroke-width="2"/><circle cx="13.5" cy="6" r="4" fill="var(--ak-sub)"/></svg>Piecewise-Linear Approximation</span>
     </div>
     <div class="ak-pair">

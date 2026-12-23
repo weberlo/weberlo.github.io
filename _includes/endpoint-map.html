@@ -1,0 +1,52 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/endpoint-map.css' | relative_url }}">
+<figure class="post-figure oscillator-figure" id="endpoint-map" markdown="0">
+  <div class="oscillator" data-endpoint-map role="group" aria-labelledby="endpoint-title" hidden>
+    <strong class="oscillator-title" id="endpoint-title">Van der Pol Endpoint Map</strong>
+    <div class="oscillator-start-info">
+      <span>Drag the point to change the initial state or adjust \(\mu\) to change both maps.</span>
+      <span class="endpoint-state">
+        <label>\(x_0 = {}\)<input data-x type="number" min="-2" max="2" step="0.01" value="1.50" aria-label="Initial position"></label>,
+        <label>\(v_0 = {}\)<input data-v type="number" min="-2" max="2" step="0.01" value="0.00" aria-label="Initial velocity"></label>
+      </span>
+    </div>
+    <div class="oscillator-mu">
+      <output for="endpoint-mu" aria-live="off">\(\mu = {}\)<span data-mu-value>0.430</span></output>
+      <span aria-hidden="true">0</span>
+      <input id="endpoint-mu" type="range" data-mu min="0" max="1" step="any" value="0.430" aria-label="Damping parameter μ">
+      <span aria-hidden="true">1</span>
+    </div>
+    <div class="oscillator-chart">
+      <div class="endpoint-panels">
+        {% for component in (0..1) %}
+        <div class="endpoint-panel">
+          <div class="endpoint-heading">
+            {% if component == 0 %}<strong>Position</strong><span>\(x(t) = {}\)<span data-value>0.486</span></span>
+            {% else %}<strong>Velocity</strong><span>\(v(t) = {}\)<span data-value>2.073</span></span>{% endif %}
+          </div>
+          <div class="endpoint-field">
+            <canvas role="img" aria-label="{% if component == 0 %}Position{% else %}Velocity{% endif %} at the selected time for initial positions and velocities from −2 to 2."></canvas>
+            <span class="endpoint-guides" aria-hidden="true"></span>
+            <span class="oscillator-start" aria-hidden="true"></span>
+            <div class="endpoint-y" aria-hidden="true"><span>2</span><span>1</span><span>0</span><span>−1</span><span>−2</span></div>
+            <span class="oscillator-axis oscillator-axis-v">Initial Velocity \(v_0\)</span>
+            <div class="endpoint-x" aria-hidden="true"><span>−2</span><span>−1</span><span>0</span><span>1</span><span>2</span></div>
+          </div>
+          <div class="oscillator-axis oscillator-axis-x">Initial Position \(x_0\)</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="endpoint-scale">
+        <canvas width="1201" height="1" role="img" aria-label="Both maps use the same color scale from −3.5 through zero to 3.5."></canvas>
+        <div aria-hidden="true"><span>−3.5</span><span>−2</span><span>−1</span><span>0</span><span>1</span><span>2</span><span>3.5</span></div>
+      </div>
+    </div>
+    <div class="oscillator-controls">
+      <button type="button" data-play>Play</button>
+      <label class="oscillator-time">Time <input type="range" data-time min="0" max="5" step="0.005" value="5"></label>
+      <output aria-live="off">\(t = {}\)<span data-clock>5.00 / 5.00</span></output>
+    </div>
+  </div>
+  <img src="{{ '/assets/weight-space-programming/endpoint-map.png' | relative_url }}" width="1600" height="1070" alt="Final position and velocity over the square of initial states at μ = 0.344 and t = 5." loading="lazy" decoding="async" data-oscillator-fallback>
+  <figcaption>Each point represents an initial state \((x_0,v_0)\). Color shows the oscillator’s position and velocity at time \(t\). The bold contours mark zero. At \(t=5\), the two maps give \(F_x\) and \(F_v\).</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/endpoint-map.js' | relative_url }}"></script>

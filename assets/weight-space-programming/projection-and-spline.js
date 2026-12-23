@@ -24,6 +24,7 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
   };
   const viewButtons = [...root.querySelectorAll("[data-view]")];
   const valueButtons = [...root.querySelectorAll("[data-neuron]")];
+  const defaultRanges = { activations: [0, 6], weighted: [-10, 10], output: [-3, 3] };
   let view = "output";
   let preview = null;
   const keys = ["x", "v", "a0", "b0", "d0", "c0", "a1", "b1", "d1", "c1", "a2", "b2", "d2", "c2", "bias"];
@@ -288,9 +289,8 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
     });
   }
 
-  function drawCurve(t, w, h) {
-    clean(plot, w, h);
-    const { s, y, knots, f, i } = t;
+  function curveSamples(t) {
+    const { s, knots, f } = t;
     const span = Math.ceil(Math.max(2.5, abs(s) * 1.12, Math.max(...knots.map(abs)) + 0.3) * 2) / 2;
     // The curve is exactly linear between adjacent ReLU thresholds.
     const xs = [-span, ...knots.slice().sort((a, b) => a - b), span];
@@ -298,14 +298,18 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
       weighted = view === "weighted";
     const ys = xs.map(f);
     const series = output ? [] : units.map((j) => xs.map((q) => t.relu(q, j) * (weighted ? model.c[j] : 1)));
+    return { span, xs, ys, series };
+  }
+
+  function drawCurve(t, w, h) {
+    clean(plot, w, h);
+    const { s, y, knots, f, i } = t;
+    const { span, xs, ys, series } = curveSamples(t);
+    const output = view === "output",
+      weighted = view === "weighted";
     const values = weighted ? t.contributions : t.h;
-    // Keep the axes fixed when highlighting, and include the biased sum in the weighted view.
-    const shown = view === "activations" ? series.flat() : [...ys, ...series.flat()];
-    const lo = Math.min(0, ...shown),
-      hi = Math.max(0, ...shown);
-    const pad = Math.max(0.3, (hi - lo) * 0.14);
-    const ymin = lo - pad,
-      ymax = hi + pad;
+    const [ymin, ymax] = defaultRanges[view];
+    const visible = (v) => v >= ymin && v <= ymax;
     const inset = Math.round(Math.min(w * 0.12, h * 0.135)),
       L = 38,
       R = w - 24,
@@ -315,7 +319,10 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
       Y = (q) => T + ((B - T) * (ymax - q)) / (ymax - ymin);
     const title = output ? "Output spline" : weighted ? "Weighted contributions" : "Neuron activations";
     const readings = output ? "" : values.map((v, j) => `, neuron ${j + 1}: ${fmt(v)}`).join("");
-    plot.setAttribute("aria-label", `${title}, s = ${fmt(s)}${readings}, predicted position ${fmt(y)}`);
+    plot.setAttribute(
+      "aria-label",
+      `${title}, y-axis ${concise(ymin)} to ${concise(ymax)}, s = ${fmt(s)}${readings}, predicted position ${fmt(y)}`,
+    );
     for (const v of steps(ymin, ymax, 6)) {
       line(plot, L, Y(v), R, Y(v), v ? grid : axis);
       label(plot, L - 8, Y(v), concise(v), "end");
@@ -326,31 +333,36 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
       label(plot, X(q), B + 14, concise(q));
     }
     label(plot, R + 8, Y(0), "s", "middle", ink, "coord");
+    // Clip the traces, keeping markers centered on the boundary fully visible.
+    const clip = el(el(plot, "defs"), "clipPath", { id: "projection-spline-clip" });
+    el(clip, "rect", { x: 0, y: T, width: w, height: B - T });
+    const clipped = { "clip-path": "url(#projection-spline-clip)" };
     const trace = (samples) => "M" + xs.map((q, j) => [X(q), Y(samples[j])].join(",")).join(" L");
     const curve = trace(ys);
     const k = knots[i];
     const order = [...units.filter((j) => j !== i), i];
     line(plot, X(k), T, X(k), B, active, 1.25, { "stroke-dasharray": "3 4", opacity: 0.7 });
-    if (t.n2) line(plot, X(s), output ? Y(y) : T, X(s), B, proj, 1.4, dashed);
+    if (t.n2) line(plot, X(s), output ? Y(limit(y, ymin, ymax)) : T, X(s), B, proj, 1.4, dashed);
     if (output) {
       path(plot, curve + " L" + R + " " + Y(0) + " L" + L + " " + Y(0) + " Z", "none", 0, {
+        ...clipped,
         fill: "color-mix(in srgb,var(--g) 8%,transparent)",
       });
-      path(plot, curve, out, 3);
+      path(plot, curve, out, 3, clipped);
       for (const j of order) {
-        const v = knots[j];
-        markUnit(plot, j, X(v), Y(f(v)), j === i ? 5.2 : 3.8, true);
+        const v = knots[j], value = f(v);
+        if (visible(value)) markUnit(plot, j, X(v), Y(value), j === i ? 5.2 : 3.8, true);
       }
     } else {
       for (const j of order) {
         const group = el(plot, "g", { "data-unit": j, opacity: preview !== null && j !== i ? 0.22 : 1 });
-        path(group, trace(series[j]), neuronColor(j), j === i ? 3 : 2.2);
+        path(group, trace(series[j]), neuronColor(j), j === i ? 3 : 2.2, clipped);
         markUnit(group, j, X(knots[j]), Y(0), 3.6, true);
-        markUnit(group, j, X(s), Y(values[j]), j === i ? 5.5 : 4.5);
+        if (visible(values[j])) markUnit(group, j, X(s), Y(values[j]), j === i ? 5.5 : 4.5);
       }
       if (weighted) {
-        path(plot, curve, "#111", 2.2, { "stroke-dasharray": "6 5" });
-        dot(plot, X(s), Y(y), 4, "#111", paper, 1.4);
+        path(plot, curve, "#111", 2.2, { ...clipped, "stroke-dasharray": "6 5" });
+        if (visible(y)) dot(plot, X(s), Y(y), 4, "#111", paper, 1.4);
       }
     }
     if (t.n2) {
@@ -363,7 +375,7 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
         { fill: proj },
       );
     }
-    if (output) {
+    if (output && visible(y)) {
       dot(plot, X(s), Y(y), 10.5, "color-mix(in srgb,var(--pt) 16%,transparent)");
       dot(plot, X(s), Y(y), 6, pt, paper, 1.8);
     }
@@ -589,13 +601,16 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
       if (e.pointerType === "touch") button.focus({ preventScroll: true });
     });
   }
+  function refreshView() {
+    paint();
+    get("[data-announce]").textContent = plot.getAttribute("aria-label");
+  }
   for (const button of viewButtons) {
     button.addEventListener("click", () => {
       view = button.dataset.view;
       preview = null;
       for (const item of viewButtons) item.setAttribute("aria-pressed", String(item === button));
-      paint();
-      get("[data-announce]").textContent = plot.getAttribute("aria-label");
+      refreshView();
     });
   }
   valueButtons.forEach((button, j) => {

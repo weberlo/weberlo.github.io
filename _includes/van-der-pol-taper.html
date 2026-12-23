@@ -1,0 +1,64 @@
+<link rel="stylesheet" href="{{ '/assets/weight-space-programming/van-der-pol-taper.css' | relative_url }}">
+<figure id="vdp-taper" class="post-figure" aria-labelledby="vt-title" markdown="0">
+  <div class="vt-top">
+    <strong id="vt-title">Tapering the Van der Pol Endpoint Map</strong>
+    <span>μ = 0.387 · t = 5</span>
+  </div>
+  <noscript>Enable JavaScript to compare the square cutoff with Astra’s smooth taper.</noscript>
+  <div data-explorer hidden>
+    <p>At 0°, drag the line across the right edge of the square. Watch what happens to the filtered projection as the offset passes 2.</p>
+    <div class="vt-maprow">
+      <div>
+        <strong class="vt-name"><i class="vt-mark vt-hard" aria-hidden="true"></i>Square Cutoff</strong>
+        <canvas class="vt-map" id="vt-square" role="img" aria-label="Final position on the square of initial positions and velocities from −2 to 2, set to zero outside."></canvas>
+      </div>
+      <div>
+        <strong class="vt-name"><i class="vt-mark" aria-hidden="true"></i>Astra’s Taper</strong>
+        <canvas class="vt-map" id="vt-disc" role="img" aria-label="The same final positions throughout the square, with values fading to zero between radii 2.85 and 4."></canvas>
+      </div>
+    </div>
+    <div class="vt-key">
+      <span class="vt-item"><i class="vt-outline" aria-hidden="true"></i>Input Square [−2, 2]²</span>
+      <span class="vt-item"><i class="vt-outline vt-circle vt-begin" aria-hidden="true"></i>Taper Starts at r = 2.85</span>
+      <span class="vt-item"><i class="vt-outline vt-circle" aria-hidden="true"></i>Zero at r = 4</span>
+    </div>
+    <div class="vt-scale">
+      <span class="vt-item">
+        <span>Final Position x(5)</span>
+        <span>−2.2</span>
+        <i class="vt-ramp" aria-hidden="true"></i>
+        <span>+2.2</span>
+      </span>
+    </div>
+    <div class="vt-controls">
+      <div>
+        <label for="vt-angle"><span>Angle <i>θ</i></span><span id="vt-direction">1/13</span></label>
+        <select id="vt-angle" aria-label="Projection angle, one of Astra’s 13 directions"></select>
+      </div>
+      <div>
+        <label for="vt-offset"><span>Line Offset <i>s</i></span><output id="vt-s" for="vt-offset">2.016</output></label>
+        <input type="range" id="vt-offset" min="-125" max="125" step="1" value="63" aria-label="Line offset">
+      </div>
+    </div>
+    <div class="vt-head">
+      <strong>Line Integral \(P_\theta(s)\)</strong>
+      <div class="vt-readings">
+        <span class="vt-item"><i class="vt-mark vt-hard" aria-hidden="true"></i>Square Cutoff <span id="vt-p0"></span></span>
+        <span class="vt-item"><i class="vt-mark" aria-hidden="true"></i>Astra’s Taper <span id="vt-p1"></span></span>
+      </div>
+    </div>
+    <canvas class="vt-chart" id="vt-p" role="img" aria-label="Line integrals of both extended endpoint maps at each offset."></canvas>
+    <div class="vt-head">
+      <strong>After Ramp Filtering \(P_\theta^{\text{filtered}}(s)\)</strong>
+      <div class="vt-readings">
+        <span class="vt-item"><i class="vt-mark vt-hard" aria-hidden="true"></i>Square Cutoff <span id="vt-g0"></span></span>
+        <span class="vt-item"><i class="vt-mark" aria-hidden="true"></i>Astra’s Taper <span id="vt-g1"></span></span>
+      </div>
+    </div>
+    <canvas class="vt-chart" id="vt-g" role="img" aria-label="Ramp-filtered projections. At zero degrees the square cutoff creates spikes at offsets −2 and 2."></canvas>
+    <div class="vt-axis">Line Offset <i>s</i></div>
+    <span id="vt-summary" role="status" class="sr-only"></span>
+  </div>
+  <figcaption>Both maps agree inside the square. At \(\theta=0^\circ\), the square cutoff produces jumps in the line integral at \(s=\pm 2\). The ramp filter turns those jumps into spikes. Astra’s smooth taper avoids both spikes.</figcaption>
+</figure>
+<script type="module" src="{{ '/assets/weight-space-programming/van-der-pol-taper.js' | relative_url }}"></script>

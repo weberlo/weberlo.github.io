@@ -1,0 +1,159 @@
+#vdp-taper {
+  --background: #ffffff;
+  --foreground: #262e3a;
+  --ink: #526176;
+  --rule: #e3e8ee;
+  --zero: #a6b0be;
+  --hard: #be5a19;
+  --soft: #225e9d;
+  --neg: #7751af;
+  --pos: #087f73;
+  container-type: inline-size;
+  border: 1px solid #dce3eb;
+  border-radius: 0.75rem;
+  padding: clamp(0.7rem, 3vw, 1.25rem);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+#vdp-taper .vt-top,
+#vdp-taper .vt-head,
+#vdp-taper .vt-controls label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+}
+#vt-title { font-size: 1.125rem; }
+#vdp-taper p {
+  margin: 0.45em 0 0.9em;
+  color: var(--ink);
+}
+#vdp-taper .vt-maprow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2%;
+  margin: 0 auto;
+  max-width: 670px;
+}
+#vdp-taper .vt-name,
+#vdp-taper .vt-key,
+#vdp-taper .vt-scale,
+#vdp-taper .vt-readings {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.15rem;
+}
+#vdp-taper .vt-name { gap: 0.4rem; }
+#vdp-taper .vt-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+#vdp-taper .vt-mark {
+  width: 1.55em;
+  border-top: 2.5px solid var(--soft);
+}
+#vdp-taper .vt-hard {
+  border-top-style: dashed;
+  border-color: var(--hard);
+}
+#vdp-taper canvas {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: crosshair;
+}
+#vdp-taper .vt-map { aspect-ratio: 1; }
+#vdp-taper .vt-key,
+#vdp-taper .vt-scale,
+#vdp-taper .vt-top span,
+#vdp-taper .vt-axis {
+  font-size: 0.93em;
+  color: var(--ink);
+}
+#vdp-taper .vt-key { margin: 0.35rem 0 0.55rem; }
+#vdp-taper .vt-outline {
+  height: 12px;
+  width: 12px;
+  border: 1.3px solid currentColor;
+}
+#vdp-taper .vt-circle { border-radius: 50%; }
+#vdp-taper .vt-begin { border-style: dashed; }
+#vdp-taper .vt-ramp {
+  width: clamp(68px, 16cqw, 124px);
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--neg), var(--background), var(--pos));
+}
+#vdp-taper .vt-controls {
+  display: grid;
+  grid-template-columns: minmax(116px, 23%) minmax(0, 1fr);
+  gap: 1.35rem;
+  margin: 0.85rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+#vdp-taper .vt-controls label { margin-bottom: 0.3rem; }
+#vt-direction, #vt-s { color: var(--soft); }
+#vdp-taper input, #vdp-taper select, #vdp-taper label {
+  accent-color: var(--soft);
+  cursor: pointer;
+  margin: 0;
+}
+#vdp-taper select, #vdp-taper input[type="range"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 1.9rem;
+}
+#vdp-taper select {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px solid var(--zero);
+  border-radius: 0.35rem;
+  padding: 0 0.3rem;
+  font: inherit;
+}
+#vdp-taper input:focus-visible, #vdp-taper select:focus-visible {
+  outline: 2px solid var(--soft);
+  outline-offset: 2px;
+}
+#vdp-taper .vt-head { margin: 0.3rem 0 0.1rem; }
+#vdp-taper .vt-readings { margin-left: auto; gap: 0.75rem; }
+#vdp-taper .vt-readings .vt-item span { min-width: 5ch; text-align: right; }
+#vdp-taper .vt-chart { height: clamp(112px, 17cqw, 144px); }
+#vdp-taper #vt-g { height: clamp(132px, 17cqw + 20px, 164px); }
+#vdp-taper .vt-axis { text-align: center; }
+#vdp-taper figcaption { margin-top: 1rem; font-size: 1em; }
+#vdp-taper .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+@container (max-width: 580px) {
+  #vdp-taper .vt-readings { width: 100%; justify-content: space-between; }
+}
+@container (max-width: 310px) {
+  #vdp-taper .vt-readings .vt-item { width: 100%; }
+  #vdp-taper .vt-readings .vt-item span { margin-left: auto; }
+}
+@container (max-width: 455px) {
+  #vdp-taper .vt-name, #vdp-taper .vt-head { font-size: 0.8rem; }
+  #vdp-taper .vt-mark { width: 1.1em; }
+  #vdp-taper .vt-key, #vdp-taper .vt-readings { gap: 0.4rem 0.6rem; }
+  #vdp-taper .vt-controls { gap: 0.8rem; grid-template-columns: 102px minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  #vdp-taper input[type="range"], #vdp-taper select { min-height: 44px; }
+  #vdp-taper select { font-size: 1rem; }
+}
