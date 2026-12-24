@@ -1,3 +1,5 @@
+import { radianLabel } from './figure-math.js';
+
 const root = document.getElementById('vdp-taper');
 
 // Do the RK4 integrations only when the reader approaches the figure in the appendix.
@@ -8,7 +10,7 @@ function initialize() {
   // Astra samples 251 offsets for each of 13 equally spaced normal directions.
   const d=.032, k=125, n=2*k+1, m=13, pi=Math.PI;
   const directions=Array.from({length:m},(_,i)=>[Math.cos(i*pi/m),Math.sin(i*pi/m)]);
-  directions.forEach((_,i)=>angle.add(new Option(i ? (i*180/m).toFixed(2)+'°' : '0°',String(i))));
+  directions.forEach((_,i)=>angle.add(new Option(radianLabel(i, m),String(i))));
   const fmt=(x,p=2)=>(Math.abs(x)<.5*10**(-p)?0:x).toFixed(p).replace('-','−');
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   const acc=(x,v)=>.387*(1-x*x)*v-x;

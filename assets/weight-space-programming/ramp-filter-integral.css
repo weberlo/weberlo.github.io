@@ -55,6 +55,7 @@
 #ramp-filter-integral .rf-values { display: flex; align-items: baseline; justify-content: center; gap: 4px clamp(10px,4cqw,34px); flex-wrap: wrap; }
 #ramp-filter-integral .rf-triple { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; text-align: center; }
 #ramp-filter-integral .rf-triple > span { display: flex; align-items: baseline; justify-content: center; gap: 3px 8px; flex-wrap: wrap; }
+#ramp-filter-integral .rf-triple sub { font-size: 0.75em; line-height: 0; vertical-align: sub; }
 #ramp-filter-integral .rf-val { font-weight: 500; color: var(--rfi-ink); }
 #ramp-filter-integral .rf-pos { color: var(--rfi-p); }
 #ramp-filter-integral .rf-neg { color: var(--rfi-n); }

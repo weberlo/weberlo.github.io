@@ -1,3 +1,14 @@
+// The projection controls divide a half-turn into equal steps. Keep the
+// angle exact so the slider and the equations use the same multiples of π.
+export function radianLabel(index, steps) {
+  if (index === 0) return "0";
+  let a = index, b = steps;
+  while (b) [a, b] = [b, a % b];
+  const numerator = index / a, denominator = steps / a;
+  const multiple = numerator === 1 ? "π" : numerator + "π";
+  return denominator === 1 ? multiple : multiple + "/" + denominator;
+}
+
 // Use the same TeX input and SVG output as the surrounding post. The charts
 // remain interactive with plain labels while the deferred MathJax script loads.
 let renderer;

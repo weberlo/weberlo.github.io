@@ -7,7 +7,7 @@ const countInput = root.querySelector("#peak-count");
 const countOutput = root.querySelector("output");
 const status = root.querySelector('[role="status"]');
 
-// Even counts include both the 0° and 90° slices at every combined setting.
+// Even counts include both the 0 and π/2 slices at every combined setting.
 const counts = [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32];
 countInput.max = counts.length - 1;
 
@@ -130,7 +130,7 @@ function projections(x, y, size, height, px, py, directions) {
     line(tx, top - height, tx, y + size, blue, 0.94, true);
     el("circle", { cx: tx, cy: top - height, r: 3.2, fill: blue });
     label(px < 0 ? x + size - 4 : x + 4, top - height * 0.43,
-      "0° · x = " + format(px), px < 0 ? "end" : "start", blue, font);
+      "θ = 0 · x = " + format(px), px < 0 ? "end" : "start", blue, font);
   }
   if (directions.some(([a]) => a === 0)) {
     const points = [];
@@ -143,7 +143,7 @@ function projections(x, y, size, height, px, py, directions) {
     line(x, ty, side + height, ty, orange, 0.94, true);
     el("circle", { cx: side + height, cy: ty, r: 3.2, fill: orange });
     const lx = side + height * 0.53 + 3, ly = py < 0 ? y + 5 : y + size - 5;
-    const text = label(lx, ly, "90° · y = " + format(py), py < 0 ? "start" : "end", orange, font);
+    const text = label(lx, ly, "θ = π/2 · y = " + format(py), py < 0 ? "start" : "end", orange, font);
     text.setAttribute("transform", "rotate(90 " + lx + " " + ly + ")");
   }
   el("circle", { cx: tx, cy: ty, r: 4, fill: "white" });

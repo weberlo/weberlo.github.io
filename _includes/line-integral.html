@@ -6,9 +6,9 @@
     <p>Use the angle slider to rotate the blue normal \(u_\theta\). Drag the black line to change its offset \(s\). The black dot marks \(s u_\theta\), and the black arrow points along \(u_\theta^\perp\), the direction of increasing \(q\).</p>
     <div class="settings">
       <div>
-        <label for="integral-angle">Normal Angle \(\theta\)</label>
-        <span data-degrees></span>
-        <input id="integral-angle" type="range" min="0" max="180" step="0.5" value="90">
+        <label for="integral-angle">Normal Angle \(\theta\) (rad)</label>
+        <span data-radians></span>
+        <input id="integral-angle" type="range" min="0" max="360" step="1" value="180">
       </div>
       <div>
         <label for="integral-offset">Line Offset \(s\)</label>
@@ -50,6 +50,6 @@
     </div>
     <span role="status" class="sr-only"></span>
   </div>
-  <figcaption>The area under the cross section gives one point on the line integral curve. Each point sets the height of the ridge along a whole line. At \(90^\circ\), A and B contribute equally at the same offset. At \(60^\circ\), all three peaks are distinct.</figcaption>
+  <figcaption>The area under the cross section gives one point on the line integral curve. Each point sets the height of the ridge along a whole line. At \(\theta=\pi/2\), A and B contribute equally at the same offset. At \(\theta=\pi/3\), all three peaks are distinct.</figcaption>
 </figure>
 <script type="module" src="{{ '/assets/weight-space-programming/line-integral.js' | relative_url }}"></script>

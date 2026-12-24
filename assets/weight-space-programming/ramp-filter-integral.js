@@ -196,7 +196,7 @@ function drawInput(s, t) {
       g.line(g.X(s) - 4, g.Y(mid), g.X(s) + 4, g.Y(mid), ink, 1.6);
   }
   g.probe(s, blue);
-  g.point(s, middle, blue, 'P(' + fmt(s, 2) + ') = ' + fmt(middle), 5.3);
+  g.point(s, middle, blue, 'P₀(' + fmt(s, 2) + ') = ' + fmt(middle), 5.3);
   get('left').textContent = fmt(a);
   get('center').textContent = fmt(middle);
   get('right').textContent = fmt(b);

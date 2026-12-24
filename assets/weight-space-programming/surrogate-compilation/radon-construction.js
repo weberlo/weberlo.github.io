@@ -1,4 +1,5 @@
 import { profiles, weights } from './radon-data.js';
+import { radianLabel } from '../figure-math.js';
 
 // The selected construction uses a rotated 251 × 251 grid, clipped to r < 4.
 const d = .032, m = profiles.length, mu = .387;
@@ -388,7 +389,7 @@ function mount(root) {
       }
     }
     tools.hidden=i===7;
-    if ([0,2,3,4,5].includes(i)) range('j','Direction',0,12,v=>(v+1)+'/13 · '+fmt(v*180/13,1)+'°');
+    if ([0,2,3,4,5].includes(i)) range('j','Direction',0,12,v=>(v+1)+'/13 · '+radianLabel(v,m)+' rad');
     if ([0,2,3].includes(i)) {
       a.s=clamp(a.s,-124,124);
       range('s','Offset s',-124,124,v=>fmt(d*v,3));

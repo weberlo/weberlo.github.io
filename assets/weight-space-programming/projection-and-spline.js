@@ -37,9 +37,19 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
   const fmt = (v) => rounded(v).toFixed(2).replace("-", "−");
   const concise = (v) => String(rounded(v)).replace("-", "−");
   // Keep plain labels for assistive text and convert their indices for TeX.
-  const notation = (text) => text.replace("x̂", "\\hat{x}").replace(/[₁₂₃₅]/g, digit => "_" + (digit.charCodeAt(0) - 0x2080));
+  const notation = (text) => text
+    .replace("x̂", "\\hat{x}")
+    .replace("b_out", "b_{\\mathrm{out}}")
+    .replaceAll("α", "\\alpha")
+    .replaceAll("β", "\\beta")
+    .replace(/[₁₂₃₅]/g, digit => "_" + (digit.charCodeAt(0) - 0x2080));
   const math = (node, text) => formula(node, notation(text), text);
-  const sym = (k) => (k === "bias" ? "b" : k.length === 2 ? k[0] + sub[+k[1]] : k);
+  const sym = (k) => {
+    if (k === "bias") return "b_out";
+    if (k.length !== 2) return k;
+    const letter = { a: "α", b: "β" }[k[0]] ?? k[0];
+    return letter + sub[+k[1]];
+  };
   function meta(k) {
     if (k === "bias") return ["Output bias", -4, 4, 0.05];
     if (k.length === 1) return [k === "x" ? "Position" : "Velocity", -2, 2, 0.01];
@@ -501,7 +511,7 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
     const inSize = small ? 44 : mid ? 54 : 62,
       iw = small ? 44 : mid ? 61 : 70,
       hw = small ? 56 : mid ? 91 : 108,
-      ow = small ? 54 : mid ? 76 : 95;
+      ow = small ? 76 : mid ? 84 : 95;
     const ix = inSize / 2 + 2,
       ox = W - ow / 2 - 2;
     const hx = (inSize + W - ow) / 2,
@@ -638,12 +648,12 @@ import { formula, onMathReady, svgFormula } from "./figure-math.js";
     const lhs = name + (compact ? " = " : "(s) = ");
     const expression = get("[data-function]");
     if (output) {
-      formula(expression, "b + \\sum_i c_i h_i", "b + ∑ᵢ cᵢhᵢ");
+      formula(expression, "b_{\\mathrm{out}} + \\sum_i c_i h_i", "b_out + ∑ᵢ cᵢhᵢ");
     } else {
       const text = lhs + factor + "ReLU(" + arg + ")";
       formula(expression, notation(text).replace("ReLU", "\\operatorname{ReLU}"), text);
     }
-    get("[data-knot]").textContent = "Knot " + (i + 1) + " at " + concise(knots[i]);
+    get("[data-knot]").textContent = "Breakpoint " + (i + 1) + " at " + concise(knots[i]);
     math(get("[data-contrib]"), "c" + sub[i] + "h" + sub[i] + " = " + fmt(contributions[i]));
     for (const j of units) {
       const highlighted = preview === j;

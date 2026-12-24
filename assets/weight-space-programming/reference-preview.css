@@ -1,0 +1,73 @@
+/* Only loaded by the surrogate compilation post. */
+.reference-preview {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(38rem, 100% - 24px);
+  max-height: min(68dvh, var(--available));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  border: 1px solid #cbd6e2;
+  border-radius: .75rem;
+  background: white;
+  box-shadow: 0 8px 32px rgb(27 52 76 / 16%), 0 2px 6px rgb(27 52 76 / 8%);
+}
+
+.reference-preview.wide {
+  width: min(48rem, 100% - 24px);
+}
+
+.reference-preview header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  padding: 0 .5rem 0 1rem;
+  background: #f5f7fa;
+  border-bottom: 1px solid #dce3eb;
+  font-size: 1rem;
+}
+
+.reference-preview header a {
+  padding-block: .6rem;
+  color: #225e9d;
+}
+
+.reference-preview header a:hover {
+  text-decoration: underline;
+}
+
+.reference-preview button {
+  border: 0;
+  border-radius: .4rem;
+  background: transparent;
+  color: #526176;
+  font: 1.45rem/1 sans-serif;
+  width: 2.5rem;
+  height: 2.5rem;
+  cursor: pointer;
+}
+
+.reference-preview button:hover {
+  background: #e3ebf4;
+}
+
+.reference-preview iframe {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+.reference-preview[data-touch] {
+  left: 12px;
+  right: 12px;
+  margin-inline: auto;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-height: 70dvh;
+}
+
+@media print {
+  .reference-preview { display: none; }
+}

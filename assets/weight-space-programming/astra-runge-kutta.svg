@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="251" role="img" aria-labelledby="title desc" viewBox="0 0 719.992 250.997">
 <title id="title">A Runge–Kutta Network for the van der Pol Oscillator</title>
-<desc id="desc">Astra converts initial position and velocity to x and y, where y equals v plus S(x). The spline S approximates μ times (x³/3 − x). The network advances x and y with N Runge–Kutta steps of length 5/N, then recovers final velocity by subtracting S(x) from y. Each of the 105 steps uses four hidden layers, for 420 layers of time integration.</desc>
+<desc id="desc">The network maps position x and velocity v to Liénard coordinates x and y, where y equals v plus S(x). The spline S approximates μ times (x³/3 − x). The network takes N midpoint steps of length 5/N, using four hidden layers per step, then subtracts S(x) from y to recover velocity.</desc>
 <defs>
 <g>
 <g id="glyph-0-0">
@@ -774,14 +774,7 @@
 <use xlink:href="#glyph-4-5" x="319.806451" y="206.994526"/>
 <use xlink:href="#glyph-4-7" x="323.684402" y="206.994526"/>
 </g>
-<g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
-<use xlink:href="#glyph-4-17" x="333.862273" y="206.994526"/>
-<use xlink:href="#glyph-4-7" x="344.36214" y="206.994526"/>
-<use xlink:href="#glyph-4-4" x="349.87807" y="206.994526"/>
-<use xlink:href="#glyph-4-12" x="355.310002" y="206.994526"/>
-<use xlink:href="#glyph-4-3" x="360.783932" y="206.994526"/>
-</g>
-<g transform="translate(-30.533614 0)">
+<g transform="translate(-69.117125 0)">
 <g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
 <use xlink:href="#glyph-4-11" x="402.979398" y="206.994526"/>
 <use xlink:href="#glyph-4-1" x="410.749299" y="206.994526"/>
@@ -924,14 +917,7 @@
 <g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
 <use xlink:href="#glyph-5-0" x="453.755879" y="227.994275"/>
 </g>
-<g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
-<use xlink:href="#glyph-10-4" x="470.083684" y="227.994275"/>
-</g>
-<g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
-<use xlink:href="#glyph-10-7" x="484.6239" y="227.994275"/>
-<use xlink:href="#glyph-10-5" x="491.478213" y="227.994275"/>
-<use xlink:href="#glyph-10-6" x="498.332526" y="227.994275"/>
-</g>
+<g transform="translate(-39.774525 0)">
 <g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
 <use xlink:href="#glyph-4-7" x="509.858209" y="227.994275"/>
 <use xlink:href="#glyph-4-4" x="515.374139" y="227.994275"/>
@@ -946,9 +932,10 @@
 </g>
 <g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
 <use xlink:href="#glyph-4-31" x="565.983498" y="227.994275"/>
-<use xlink:href="#glyph-4-32" x="572.983409" y="227.994275"/>
-<use xlink:href="#glyph-4-33" x="579.983321" y="227.994275"/>
+<use xlink:href="#glyph-5-0" x="572.983409" y="227.994275"/>
 </g>
+</g>
+<g transform="translate(-42.1126 0)">
 <g fill="rgb(32.157898%, 38.038635%, 46.273804%)" fill-opacity="1">
 <use xlink:href="#glyph-4-9" x="591.645173" y="227.994275"/>
 <use xlink:href="#glyph-4-5" x="599.415074" y="227.994275"/>
@@ -969,5 +956,6 @@
 <use xlink:href="#glyph-4-12" x="661.168292" y="227.994275"/>
 <use xlink:href="#glyph-4-7" x="666.642223" y="227.994275"/>
 <use xlink:href="#glyph-4-15" x="672.158153" y="227.994275"/>
+</g>
 </g>
 </svg>

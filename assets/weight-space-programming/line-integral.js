@@ -1,3 +1,5 @@
+import { radianLabel } from "./figure-math.js";
+
 const figure = document.getElementById("line-integral");
 
 // Each hill is max(0, 1 - ((x - cx)/a)^2 - ((v - cv)/b)^2)^2.
@@ -15,8 +17,7 @@ function height(hill, x, v) {
   return Math.max(0, 1 - dx * dx - dv * dv) ** 2;
 }
 
-function direction(angle) {
-  const theta = angle * Math.PI / 180;
+function direction(theta) {
   const a = Math.cos(theta), b = Math.sin(theta);
   // Complete the square in q. Integrating (1 - t^2)^2 from -1 to 1 gives 16/15.
   const parts = hills.map(hill => {
@@ -285,15 +286,18 @@ function setupIntegral(root) {
   const source = get("[data-source]"), ridge = get("[data-ridge]");
   const slice = get("[data-slice]"), projection = get("[data-projection]");
   const angle = get("#integral-angle"), offset = get("#integral-offset");
-  let degrees = 90, s = -d, G = direction(degrees);
+  const steps = Number(angle.max);
+  const theta = () => angle.valueAsNumber * Math.PI / steps;
+  let s = -d, G = direction(theta());
 
   function render() {
     if (!source.clientWidth) return;
-    G = direction(degrees);
+    G = direction(theta());
     const value = fmt(G.integral(s));
-    angle.value = degrees;
+    const label = radianLabel(angle.valueAsNumber, steps);
     offset.value = s;
-    get("[data-degrees]").textContent = Number(degrees.toFixed(1)) + "°";
+    get("[data-radians]").textContent = label;
+    angle.setAttribute("aria-valuetext", label + " radians");
     get("[data-offset]").textContent = fmt(s);
     get("[data-area]").textContent = value;
     get("[data-integral]").textContent = value;
@@ -303,13 +307,12 @@ function setupIntegral(root) {
     drawProfile(projection, G, s, false);
   }
   function announce() {
-    get('[role="status"]').textContent = "Normal angle " + Number(degrees.toFixed(1)) +
-      " degrees, offset " + fmt(s) + ", line integral " + fmt(G.integral(s)) + ".";
+    get('[role="status"]').textContent = "Normal angle " + angle.getAttribute("aria-valuetext") +
+      ", offset " + fmt(s) + ", line integral " + fmt(G.integral(s)) + ".";
   }
   for (const input of [angle, offset]) {
     input.oninput = () => {
-      if (input === angle) degrees = angle.valueAsNumber;
-      else s = offset.valueAsNumber;
+      if (input === offset) s = offset.valueAsNumber;
       render();
     };
     input.onchange = announce;

@@ -12,7 +12,7 @@
     </div>
     <div class="ak-key">
       <span><i class="ak-original"></i>Target Function \(g(s)\)</span>
-      <span><svg width="27" height="12" aria-hidden="true"><path d="M0 6H27" stroke="var(--ak-sub)" stroke-width="2"/><circle cx="13.5" cy="6" r="4" fill="var(--ak-sub)"/></svg>Piecewise-Linear Approximation</span>
+      <span><svg width="27" height="12" aria-hidden="true"><path d="M0 6H27" stroke="var(--ak-sub)" stroke-width="2"/><circle cx="13.5" cy="6" r="4" fill="var(--ak-sub)"/></svg>Piecewise-Linear Approximation \(\phi(s)\)</span>
     </div>
     <div class="ak-pair">
       <div class="ak-panel">
@@ -35,6 +35,6 @@
       <span id="ak-detail" class="ak-detail"></span>
     </div>
   </div>
-  <figcaption>The lower plots show weighted squared error \(p(s)[g(s)-\hat g(s)]^2\) on a shared scale. Each shaded area equals the weighted MSE above it. We use the density \(p(s)\) of offsets obtained by projecting points sampled uniformly from \([-2,2]^2\) at \(\theta=4\pi/13\).</figcaption>
+  <figcaption>The lower plots show weighted squared error \(p(s)[g(s)-\phi(s)]^2\) on a shared scale. Each shaded area equals the weighted MSE above it. We use the density \(p(s)\) of offsets obtained by projecting points sampled uniformly from \([-2,2]^2\) at \(\theta=4\pi/13\).</figcaption>
 </figure>
 <script type="module" src="{{ '/assets/weight-space-programming/astra-breakpoint-placement.js' | relative_url }}"></script>
